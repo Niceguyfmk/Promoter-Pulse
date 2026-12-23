@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useMemo } from "react";
+import { useActionState, useCallback, useEffect, useState, useMemo } from "react";
 import type { Json } from "@/shared/supabase/database.types";
 import type {
   VisitReportRow,
@@ -65,6 +65,13 @@ export function RemoteVisitWorkspace({
   const answeredRequired = formSummary.requiredNames.filter((name) =>
     hasAnswer(currentAnswers[name])
   ).length;
+
+  const [saveState, saveAction] = useActionState(saveVisitReportAction, { error: null });
+  const [prevSaveState, setPrevSaveState] = useState(saveState);
+  if (saveState !== prevSaveState) {
+    setPrevSaveState(saveState);
+    setPendingIntent(null);
+  }
 
   // Reset the pending indicator once a fresh `report` prop lands after a save
   // action revalidates (saveVisitReportAction doesn't redirect on plain saves).
@@ -145,7 +152,7 @@ export function RemoteVisitWorkspace({
       </section>
 
       <form
-        action={saveVisitReportAction}
+        action={saveAction}
         className="hidden"
         id={visitFormId}
         onSubmit={(event) => {
@@ -210,6 +217,14 @@ export function RemoteVisitWorkspace({
         </div>
 
         <aside className="space-y-4">
+          {saveState.error ? (
+            <p
+              className="rounded-lg bg-danger-tint p-3 text-sm font-medium text-danger"
+              role="alert"
+            >
+              {saveState.error}
+            </p>
+          ) : null}
           <VisitTimer
             checkedOutAt={report.checked_out_at}
             startedAt={report.started_at}

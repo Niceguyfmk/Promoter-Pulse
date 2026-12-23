@@ -341,6 +341,21 @@ export async function updateUserActiveStatus(formData: FormData) {
   }
 }
 
+// Deleting a user or company cascades into visit reports, so refuse while history exists.
+async function hasRows(
+  table: "visit_reports" | "shifts" | "retail_stores",
+  column: "promoter_user_id" | "tenant_id",
+  value: string
+) {
+  const { data, error } = await createSupabaseAdminClient()
+    .from(table)
+    .select("id")
+    .eq(column as "tenant_id", value)
+    .limit(1);
+
+  return Boolean(error) || (data ?? []).length > 0;
+}
+
 export async function deleteUser(formData: FormData) {
   try {
     const session = await requirePlatformAdmin();
@@ -367,6 +382,18 @@ export async function deleteUser(formData: FormData) {
       return { error: "User not found." };
     }
 
+    if (
+      (await hasRows("visit_reports", "promoter_user_id", user.id)) ||
+      (await hasRows("shifts", "promoter_user_id", user.id))
+    ) {
+      return { error: "This user has visit history. Deactivate them instead of deleting." };
+    }
+
+    const { data: previousRoles } = await admin
+      .from("user_role_assignments")
+      .select("user_id, tenant_id, role_id")
+      .eq("user_id", user.id);
+
     const { error: roleError } = await admin
       .from("user_role_assignments")
       .delete()
@@ -380,6 +407,9 @@ export async function deleteUser(formData: FormData) {
     const { error: deleteError } = await admin.from("users").delete().eq("id", user.id);
 
     if (deleteError) {
+      if (previousRoles?.length) {
+        await admin.from("user_role_assignments").insert(previousRoles);
+      }
       return {
         error: "Failed to delete user. This user may still be referenced by operational records."
       };
@@ -502,6 +532,14 @@ export async function deleteCompany(formData: FormData) {
 
     if (companyError || !company) {
       return { error: "Company not found." };
+    }
+
+    for (const table of ["visit_reports", "shifts", "retail_stores"] as const) {
+      if (await hasRows(table, "tenant_id", company.id)) {
+        return {
+          error: "This company has places or visit history. Deactivate it instead of deleting."
+        };
+      }
     }
 
     const { data: users, error: usersError } = await admin

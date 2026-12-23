@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE, appDayKey, appDayStart } from "@/shared/time/app-time";
 import type { Route } from "next";
 import { Suspense } from "react";
 
@@ -115,8 +116,8 @@ async function CalendarGrid({ visibleMonth }: { visibleMonth: Date }) {
   const gridDays = buildCalendarDays(visibleMonth);
   const firstGridDay = gridDays[0] ?? { date: visibleMonth };
   const lastGridDay = gridDays[gridDays.length - 1] ?? { date: visibleMonth };
-  const rangeStart = startOfDay(firstGridDay.date);
-  const rangeEnd = addDays(startOfDay(lastGridDay.date), 1);
+  const rangeStart = appDayStart(dateKey(firstGridDay.date));
+  const rangeEnd = appDayStart(dateKey(addDays(lastGridDay.date, 1)));
   const schedule = await createScheduleService().getCalendarEvents(rangeStart, rangeEnd);
   const eventsByDay = groupEventsByDay(schedule.events);
 
@@ -242,7 +243,7 @@ function buildCalendarDays(monthDate: Date): CalendarDay[] {
   const gridStart = addDays(monthStart, -monthStart.getDay());
   const gridEnd = addDays(monthEnd, 6 - monthEnd.getDay());
   const days: CalendarDay[] = [];
-  const todayKey = dateKey(new Date());
+  const todayKey = appDayKey(new Date());
 
   for (let current = gridStart; current <= gridEnd; current = addDays(current, 1)) {
     const key = dateKey(current);
@@ -262,7 +263,7 @@ function groupEventsByDay(events: ScheduleEvent[]) {
   const grouped = new Map<string, ScheduleEvent[]>();
 
   for (const event of events) {
-    const key = dateKey(new Date(event.startsAt));
+    const key = appDayKey(new Date(event.startsAt));
     const current = grouped.get(key) ?? [];
     current.push(event);
     grouped.set(key, current);
@@ -302,12 +303,6 @@ function addDays(date: Date, count: number) {
   return next;
 }
 
-function startOfDay(date: Date) {
-  const next = new Date(date);
-  next.setHours(0, 0, 0, 0);
-  return next;
-}
-
 function dateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
@@ -319,6 +314,7 @@ function formatMonthHeading(date: Date) {
 function formatEventTime(value: string) {
   return new Intl.DateTimeFormat("en", {
     hour: "numeric",
-    minute: "2-digit"
+    minute: "2-digit",
+    timeZone: APP_TIME_ZONE
   }).format(new Date(value));
 }

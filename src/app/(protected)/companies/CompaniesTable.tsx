@@ -188,16 +188,7 @@ export function CompaniesTable({
 
               <div>
                 {company.id !== currentCompanyId ? (
-                  <form action={deleteCompanyFromCompaniesPage}>
-                    <input name="companyId" type="hidden" value={company.id} />
-                    <FormSubmitButton
-                      className="min-h-11 rounded-2xl bg-danger-tint px-4 text-sm font-semibold text-danger transition hover:bg-danger/15"
-                      loadingLabel="Deleting..."
-                      type="submit"
-                    >
-                      Delete
-                    </FormSubmitButton>
-                  </form>
+                  <DeleteCompanyForm companyId={company.id} />
                 ) : null}
               </div>
             </div>
@@ -207,6 +198,35 @@ export function CompaniesTable({
         )}
       </div>
     </section>
+  );
+}
+
+function DeleteCompanyForm({ companyId }: { companyId: string }) {
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <>
+      <form
+        action={async (formData) => {
+          const result = await deleteCompanyFromCompaniesPage(formData);
+          setError(result.error ?? null);
+        }}
+      >
+        <input name="companyId" type="hidden" value={companyId} />
+        <FormSubmitButton
+          className="min-h-11 rounded-2xl bg-danger-tint px-4 text-sm font-semibold text-danger transition hover:bg-danger/15"
+          loadingLabel="Deleting..."
+          type="submit"
+        >
+          Delete
+        </FormSubmitButton>
+      </form>
+      {error ? (
+        <p className="mt-2 text-xs text-danger" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </>
   );
 }
 

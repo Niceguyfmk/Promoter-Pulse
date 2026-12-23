@@ -1,8 +1,7 @@
 import "server-only";
 
 import { createSupabaseAdminClient } from "@/shared/supabase/server";
-
-const APP_TIME_ZONE = "Asia/Dubai";
+import { APP_TIME_ZONE } from "@/shared/time/app-time";
 
 /**
  * Closes visits that were checked in on a previous day (Dubai time) and never checked out.

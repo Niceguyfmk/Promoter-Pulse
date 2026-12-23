@@ -107,7 +107,12 @@ export async function startGpsCheckInAction(formData: FormData): Promise<GpsChec
   redirect(`/places/${storeId}` as Route);
 }
 
-export async function saveVisitReportAction(formData: FormData) {
+export type SaveVisitReportState = { error: string | null };
+
+export async function saveVisitReportAction(
+  _state: SaveVisitReportState,
+  formData: FormData
+): Promise<SaveVisitReportState> {
   const reportId = formData.get("reportId") as string;
   const storeId = formData.get("storeId") as string;
   const submit = formData.get("intent") === "submit";
@@ -121,28 +126,32 @@ export async function saveVisitReportAction(formData: FormData) {
     Boolean(item)
   );
 
-  let formAnswers: Record<string, Json>;
-
   try {
-    const parsed = JSON.parse(formAnswersJson);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new AppError("VALIDATION_ERROR", "Form answers must be a JSON object");
-    }
-    formAnswers = parsed as Record<string, Json>;
-  } catch {
-    throw new AppError("VALIDATION_ERROR", "Form answers are invalid");
-  }
+    let formAnswers: Record<string, Json>;
 
-  await createVisitReportService().saveVisitReport({
-    reportId,
-    storeId,
-    submit,
-    formId: formId || null,
-    formName: formName || null,
-    formAnswers,
-    photoItems,
-    note: optionalText(formData, "note")
-  });
+    try {
+      const parsed = JSON.parse(formAnswersJson);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new AppError("VALIDATION_ERROR", "Form answers must be a JSON object");
+      }
+      formAnswers = parsed as Record<string, Json>;
+    } catch {
+      throw new AppError("VALIDATION_ERROR", "Form answers are invalid");
+    }
+
+    await createVisitReportService().saveVisitReport({
+      reportId,
+      storeId,
+      submit,
+      formId: formId || null,
+      formName: formName || null,
+      formAnswers,
+      photoItems,
+      note: optionalText(formData, "note")
+    });
+  } catch (error) {
+    return { error: isAppError(error) ? error.message : "Failed to save the visit report" };
+  }
 
   revalidatePath(`/places/${storeId}`);
   revalidatePath("/reports");
@@ -150,6 +159,8 @@ export async function saveVisitReportAction(formData: FormData) {
   if (submit) {
     redirect("/places" as Route);
   }
+
+  return { error: null };
 }
 
 export async function reviewVisitReportAction(formData: FormData) {

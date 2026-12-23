@@ -5,6 +5,7 @@ import { createAuthService } from "@/features/auth/server/app-auth-service";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/shared/supabase/server";
 import { extractSurveyLabels } from "@/features/forms/lib/survey-schema";
 import type { Database, Json } from "@/shared/supabase/database.types";
+import { APP_TIME_ZONE, addDays, appDayKey, appPeriodRange } from "@/shared/time/app-time";
 
 type VisitReportRow = Database["public"]["Tables"]["visit_reports"]["Row"];
 type ShiftRow = Database["public"]["Tables"]["shifts"]["Row"];
@@ -141,7 +142,11 @@ export class SummaryReportService {
       { data: reports, error: reportsError },
       { data: shifts, error: shiftsError },
       { data: tenant }
-    ] = await Promise.all([reportsQuery, shiftsQuery, tenantQuery]);
+    ] = await Promise.all([
+      fetchAllRows((from, to) => reportsQuery.order("id").range(from, to)),
+      fetchAllRows((from, to) => shiftsQuery.order("id").range(from, to)),
+      tenantQuery
+    ]);
 
     const error = reportsError || shiftsError;
     if (error) {
@@ -387,51 +392,42 @@ function buildSummaryReport({
   };
 }
 
+// The API returns at most 1000 rows per request, so read until a short page.
+async function fetchAllRows<Row, Failure>(
+  page: (from: number, to: number) => PromiseLike<{ data: Row[] | null; error: Failure | null }>
+) {
+  const size = 1000;
+  const rows: Row[] = [];
+
+  for (let from = 0; ; from += size) {
+    const { data, error } = await page(from, from + size - 1);
+    if (error) {
+      return { data: null, error };
+    }
+
+    rows.push(...(data ?? []));
+    if ((data?.length ?? 0) < size) {
+      return { data: rows, error: null };
+    }
+  }
+}
+
 function getSummaryRange(period: SummaryReportPeriod): SummaryRange {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-
-  if (period === "week") {
-    const day = start.getDay();
-    const daysSinceMonday = day === 0 ? 6 : day - 1;
-    start.setDate(start.getDate() - daysSinceMonday);
-  } else if (period === "month") {
-    start.setDate(1);
-  } else if (period === "year") {
-    start.setMonth(0, 1);
-  }
-
-  const end = new Date(start);
-  if (period === "day") {
-    end.setDate(end.getDate() + 1);
-  } else if (period === "week") {
-    end.setDate(end.getDate() + 7);
-  } else if (period === "month") {
-    end.setMonth(end.getMonth() + 1);
-  } else {
-    end.setFullYear(end.getFullYear() + 1);
-  }
-
-  return { start, end };
+  return appPeriodRange(period);
 }
 
 function getRangeDays(range: SummaryRange) {
   const days: Date[] = [];
-  const cursor = new Date(range.start);
 
-  while (cursor < range.end) {
-    days.push(new Date(cursor));
-    cursor.setDate(cursor.getDate() + 1);
+  for (let cursor = range.start; cursor < range.end; cursor = addDays(cursor, 1)) {
+    days.push(cursor);
   }
 
   return days;
 }
 
 function dayKey(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return appDayKey(date);
 }
 
 function asRecord(value: Json): Record<string, Json> {
@@ -627,11 +623,12 @@ function averageByDay(
 
 function formatPeriodLabel(period: SummaryReportPeriod, range: SummaryRange) {
   if (period === "day") {
-    return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(range.start);
+    return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: APP_TIME_ZONE }).format(
+      range.start
+    );
   }
 
-  const formatter = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
-  const endInclusive = new Date(range.end);
-  endInclusive.setDate(endInclusive.getDate() - 1);
+  const formatter = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: APP_TIME_ZONE });
+  const endInclusive = addDays(range.end, -1);
   return `${formatter.format(range.start)} - ${formatter.format(endInclusive)}`;
 }

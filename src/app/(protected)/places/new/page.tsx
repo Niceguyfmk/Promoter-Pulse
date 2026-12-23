@@ -52,10 +52,14 @@ export default async function NewPlacePage() {
       .filter((role) => allowedRoles.has(role.role_id as Role))
       .map((role) => role.user_id)
   );
+  // Managers only receive their own company's people.
+  const visibleUsers = ((users as UserRow[] | null) || []).filter(
+    (user) => session.roles.includes("admin") || user.tenant_id === session.user.tenantId
+  );
   const companies = ((tenants || []) as { id: string; name: string }[]).filter(
     (tenant) => session.roles.includes("admin") || tenant.id === session.user.tenantId
   );
-  const representatives = ((users as UserRow[] | null) || [])
+  const representatives = visibleUsers
     .filter((user) => representativeIds.has(user.id))
     .map((user) => ({
       id: user.id,
@@ -63,7 +67,7 @@ export default async function NewPlacePage() {
       name: user.full_name || user.email,
       email: user.email
     }));
-  const promoters = ((users as UserRow[] | null) || [])
+  const promoters = visibleUsers
     .filter((user) => promoterRoleIds.has(user.id))
     .map((user) => ({
       id: user.id,

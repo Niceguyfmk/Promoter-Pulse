@@ -6,6 +6,9 @@ import { createSupabaseAdminClient, createSupabaseServerClient } from "@/shared/
 import type { Database } from "@/shared/supabase/database.types";
 import type { CheckInRequest, CheckOutRequest } from "../schemas/attendance-schemas";
 import { closeStaleVisitReports } from "./close-stale-visits";
+import { appDayKey, appDayStart, appPeriodRange } from "@/shared/time/app-time";
+import { calculateHaversineDistanceMeters } from "@/shared/location/distance";
+import { DEFAULT_ALLOWED_RADIUS_METERS, OUTSIDE_STORE_RADIUS_MESSAGE } from "../lib/gps-validation";
 
 type ShiftRow = Database["public"]["Tables"]["shifts"]["Row"];
 type RetailStoreRow = Database["public"]["Tables"]["retail_stores"]["Row"];
@@ -152,6 +155,8 @@ export class AttendanceService {
         retail_stores(*)
       `
       )
+      .is("deleted_at", null)
+      .gte("scheduled_end_at", appDayStart(appDayKey(new Date())).toISOString())
       .order("scheduled_start_at", { ascending: true })
       .limit(5);
 
@@ -388,11 +393,24 @@ export class AttendanceService {
       throw new AppError("INVALID_STATE", `Cannot check in. Current status: ${shift.status}`);
     }
 
-    // 2. Geofence validation (simple version for now)
-    // In a real app, we'd check if request.latitude/longitude is within shift.store.geofence_radius_meters
+    // 2. Geofence validation
+    const store = (shift as unknown as { store: RetailStoreRow | null }).store;
+    if (store?.latitude != null && store.longitude != null) {
+      const distance = calculateHaversineDistanceMeters(request, {
+        latitude: Number(store.latitude),
+        longitude: Number(store.longitude)
+      });
+      const radius =
+        store.allowed_radius_meters ??
+        store.geofence_radius_meters ??
+        DEFAULT_ALLOWED_RADIUS_METERS;
+      if (distance > radius) {
+        throw new AppError("VALIDATION_ERROR", OUTSIDE_STORE_RADIUS_MESSAGE);
+      }
+    }
 
-    // 3. Update shift
-    const { error: updateError } = await supabase
+    // 3. Update shift (service role: ownership and status were checked above)
+    const { error: updateError } = await createSupabaseAdminClient()
       .from("shifts")
       .update({
         status: "checked_in",
@@ -434,8 +452,8 @@ export class AttendanceService {
       throw new AppError("INVALID_STATE", `Cannot check out. Current status: ${shift.status}`);
     }
 
-    // 2. Update shift
-    const { error: updateError } = await supabase
+    // 2. Update shift (service role: ownership and status were checked above)
+    const { error: updateError } = await createSupabaseAdminClient()
       .from("shifts")
       .update({
         status: "checked_out",
@@ -461,30 +479,6 @@ export function createAttendanceService() {
 }
 
 function getActivityRange(period: ActivitySummaryPeriod) {
-  const startDate = new Date();
-  startDate.setHours(0, 0, 0, 0);
-
-  if (period === "week") {
-    const day = startDate.getDay();
-    const daysSinceMonday = day === 0 ? 6 : day - 1;
-    startDate.setDate(startDate.getDate() - daysSinceMonday);
-  }
-
-  if (period === "month") {
-    startDate.setDate(1);
-  }
-
-  const endDate = new Date(startDate);
-  if (period === "day") {
-    endDate.setDate(endDate.getDate() + 1);
-  } else if (period === "week") {
-    endDate.setDate(endDate.getDate() + 7);
-  } else {
-    endDate.setMonth(endDate.getMonth() + 1);
-  }
-
-  return {
-    start: startDate.toISOString(),
-    end: endDate.toISOString()
-  };
+  const { start, end } = appPeriodRange(period);
+  return { start: start.toISOString(), end: end.toISOString() };
 }
