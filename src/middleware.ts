@@ -7,7 +7,9 @@ const protectedPrefixes = ["/promoter", "/manager", "/admin", "/api"];
 const publicPrefixes = ["/login", "/manifest.webmanifest", "/sw.js", "/icons"];
 
 function isProtectedPath(pathname: string): boolean {
-  return protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  return protectedPrefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
 }
 
 function isPublicPath(pathname: string): boolean {
@@ -63,11 +65,12 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  if (isProtectedPath(request.nextUrl.pathname)) {
-    const {
-      data: { user }
-    } = await supabase.auth.getUser();
+  // Must run on every page: this is the only place a refreshed session cookie can be saved.
+  const {
+    data: { user }
+  } = await supabase.auth.getUser();
 
+  if (isProtectedPath(request.nextUrl.pathname)) {
     if (!user) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("next", request.nextUrl.pathname);

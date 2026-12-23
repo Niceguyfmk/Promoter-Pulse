@@ -14,6 +14,9 @@ export async function updateCompanyActiveStatusFromCompaniesPage(formData: FormD
   await updateCompanyActiveStatus(formData);
 }
 
-export async function deleteCompanyFromCompaniesPage(formData: FormData) {
-  await deleteCompany(formData);
+export async function deleteCompanyFromCompaniesPage(
+  formData: FormData
+): Promise<{ error?: string }> {
+  const result = await deleteCompany(formData);
+  return result && "error" in result && result.error ? { error: result.error } : {};
 }

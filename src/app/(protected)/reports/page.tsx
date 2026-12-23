@@ -23,6 +23,8 @@ import {
   type SummaryReportMetric,
   type SummaryReportPeriod
 } from "@/features/reports/server/summary-report-service";
+import { APP_TIME_ZONE } from "@/shared/time/app-time";
+import { SalesReportSection, salesParams } from "./SalesReportSection";
 import { FormSubmitButton, LoadingLink as Link } from "@/shared/loading";
 
 type ReportSortColumn = "form" | "promoter" | "submitted" | "duration" | "checkin" | "status";
@@ -187,7 +189,8 @@ function formatDate(value: string | null) {
 
   return new Intl.DateTimeFormat("en", {
     dateStyle: "medium",
-    timeStyle: "short"
+    timeStyle: "short",
+    timeZone: APP_TIME_ZONE
   }).format(new Date(value));
 }
 
@@ -467,6 +470,8 @@ export default async function ReportsPage({
     sortBy?: string;
     sortDir?: string;
     tab?: string;
+    salesPeriod?: string;
+    salesDate?: string;
   }>;
 }) {
   const [session, filters] = await Promise.all([
@@ -476,6 +481,22 @@ export default async function ReportsPage({
   const canReview = session.roles.some((role) => role === "admin" || role === "manager");
   const reportService = createVisitReportService();
   const activeTab = filters.tab === "summary" ? "summary" : "reports";
+
+  if (filters.tab === "sales" && canReview) {
+    const sales = salesParams(filters.salesPeriod, filters.salesDate);
+
+    return (
+      <main className="space-y-6 lg:space-y-8">
+        <ReportsTabs activeTab="sales" showSales />
+        <Suspense
+          fallback={<ReportsTableSkeleton columns={4} />}
+          key={`${sales.period}-${sales.date}`}
+        >
+          <SalesReportSection date={sales.date} period={sales.period} />
+        </Suspense>
+      </main>
+    );
+  }
 
   if (activeTab === "summary") {
     const period = normalizeSummaryPeriod(filters.summaryPeriod);
@@ -543,7 +564,7 @@ export default async function ReportsPage({
     if (!report) {
       return (
         <main className="space-y-6 lg:space-y-8">
-          <ReportsTabs activeTab="reports" />
+          <ReportsTabs activeTab="reports" showSales />
           <Link className="text-sm font-bold text-text-2 hover:text-text" href="/reports">
             Back to reports
           </Link>
@@ -559,7 +580,7 @@ export default async function ReportsPage({
 
   return (
     <main className="space-y-6 lg:space-y-8">
-      <ReportsTabs activeTab="reports" />
+      <ReportsTabs activeTab="reports" showSales />
 
       <form className="grid gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm sm:grid-cols-2 sm:gap-3 sm:p-4 lg:grid-cols-[minmax(160px,1fr)_minmax(160px,1fr)_180px_180px_auto]">
         <input
@@ -1045,11 +1066,18 @@ function ManagerStatusCard({
   );
 }
 
-function ReportsTabs({ activeTab }: { activeTab: "reports" | "summary" }) {
+function ReportsTabs({
+  activeTab,
+  showSales = false
+}: {
+  activeTab: "reports" | "summary" | "sales";
+  showSales?: boolean;
+}) {
   const tabs = [
     { href: "/reports?tab=summary&summaryPeriod=day", label: "Summary", value: "summary" },
-    { href: "/reports", label: "Review", value: "reports" }
-  ] as const;
+    { href: "/reports", label: "Review", value: "reports" },
+    ...(showSales ? [{ href: "/reports?tab=sales", label: "Sales", value: "sales" }] : [])
+  ];
 
   return (
     <nav className="flex w-full gap-2 rounded-2xl border border-border bg-card p-1 shadow-sm sm:w-fit">
@@ -1145,7 +1173,7 @@ function SummaryReportsView({
 
   return (
     <main className="space-y-6 lg:space-y-8">
-      <ReportsTabs activeTab="summary" />
+      <ReportsTabs activeTab="summary" showSales={canReview} />
 
       <section className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>

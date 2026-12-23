@@ -38,12 +38,15 @@ export default async function PlaceVisitPage({
     redirect("/places");
   }
 
-  const voiceNotes = await service.getVoiceNotes(report);
+  const [voiceNotes, formAnswers] = await Promise.all([
+    service.getVoiceNotes(report),
+    service.withFreshAnswerUrls(report.form_answers, report.tenant_id)
+  ]);
 
   return (
     <RemoteVisitWorkspace
       assignedForms={assignedForms}
-      report={report}
+      report={{ ...report, form_answers: formAnswers }}
       voiceNotes={voiceNotes}
       store={{
         id: store.id,

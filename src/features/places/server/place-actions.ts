@@ -91,6 +91,41 @@ async function syncPlaceRelations({
 }) {
   const admin = createSupabaseAdminClient();
 
+  // Validate everything before removing the current assignments.
+  const userIds = [...new Set([...promoterIds, ...representativeIds])];
+  if (userIds.length) {
+    const { data: users, error } = await admin
+      .from("users")
+      .select("id")
+      .eq("tenant_id", companyId)
+      .is("deleted_at", null)
+      .in("id", userIds);
+
+    if (error || (users ?? []).length !== userIds.length) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "One or more assigned people are not in this company."
+      );
+    }
+  }
+
+  if (surveyFormIds.length) {
+    const { data: forms, error } = await admin
+      .from("survey_forms")
+      .select("id")
+      .eq("tenant_id", companyId)
+      .eq("is_active", true)
+      .is("deleted_at", null)
+      .in("id", surveyFormIds);
+
+    if (error || (forms ?? []).length !== surveyFormIds.length) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "One or more assigned forms are invalid for this company."
+      );
+    }
+  }
+
   await Promise.all([
     admin.from("place_company_assignments").delete().eq("store_id", storeId),
     admin.from("place_representative_assignments").delete().eq("store_id", storeId),
@@ -100,12 +135,12 @@ async function syncPlaceRelations({
   ]);
 
   if (companyId) {
-    const { error } = await admin.from("place_company_assignments").insert(
-      [{
+    const { error } = await admin.from("place_company_assignments").insert([
+      {
         store_id: storeId,
         tenant_id: companyId
-      }]
-    );
+      }
+    ]);
 
     if (error) {
       throw new AppError("INTERNAL_ERROR", `Failed to assign companies: ${error.message}`, error);
@@ -121,7 +156,11 @@ async function syncPlaceRelations({
     );
 
     if (error) {
-      throw new AppError("INTERNAL_ERROR", `Failed to assign representatives: ${error.message}`, error);
+      throw new AppError(
+        "INTERNAL_ERROR",
+        `Failed to assign representatives: ${error.message}`,
+        error
+      );
     }
   }
 
@@ -139,25 +178,8 @@ async function syncPlaceRelations({
   }
 
   if (surveyFormIds.length) {
-    const { data: forms, error: formsError } = await admin
-      .from("survey_forms")
-      .select("id")
-      .eq("tenant_id", companyId)
-      .eq("is_active", true)
-      .is("deleted_at", null)
-      .in("id", surveyFormIds);
-
-    if (formsError) {
-      throw new AppError("INTERNAL_ERROR", `Failed to load forms: ${formsError.message}`, formsError);
-    }
-
-    const validFormIds = (forms ?? []).map((form) => form.id);
-    if (validFormIds.length !== surveyFormIds.length) {
-      throw new AppError("VALIDATION_ERROR", "One or more assigned forms are invalid for this company.");
-    }
-
     const { error } = await admin.from("place_form_assignments").insert(
-      validFormIds.map((formId) => ({
+      surveyFormIds.map((formId) => ({
         store_id: storeId,
         form_id: formId
       }))
@@ -168,17 +190,20 @@ async function syncPlaceRelations({
     }
   }
 
-  const normalizedTags = Array.from(
-    new Set(tagNames.map((name) => name.trim()).filter(Boolean))
-  );
+  const normalizedTags = Array.from(new Set(tagNames.map((name) => name.trim()).filter(Boolean)));
 
   if (normalizedTags.length) {
-    const { error: upsertError } = await admin
-      .from("place_tags")
-      .upsert(normalizedTags.map((name) => ({ name })), { onConflict: "name" });
+    const { error: upsertError } = await admin.from("place_tags").upsert(
+      normalizedTags.map((name) => ({ name })),
+      { onConflict: "name" }
+    );
 
     if (upsertError) {
-      throw new AppError("INTERNAL_ERROR", `Failed to save tags: ${upsertError.message}`, upsertError);
+      throw new AppError(
+        "INTERNAL_ERROR",
+        `Failed to save tags: ${upsertError.message}`,
+        upsertError
+      );
     }
 
     const { data: tags, error: tagsError } = await admin
@@ -199,10 +224,33 @@ async function syncPlaceRelations({
       );
 
       if (assignError) {
-        throw new AppError("INTERNAL_ERROR", `Failed to assign tags: ${assignError.message}`, assignError);
+        throw new AppError(
+          "INTERNAL_ERROR",
+          `Failed to assign tags: ${assignError.message}`,
+          assignError
+        );
       }
     }
   }
+}
+
+// Managers may only change places that already belong to their own company.
+async function canManageStore(
+  session: Awaited<ReturnType<typeof requirePlaceManager>>,
+  storeId: string
+) {
+  if (session.roles.includes("admin")) {
+    return true;
+  }
+
+  const { data } = await createSupabaseAdminClient()
+    .from("retail_stores")
+    .select("id")
+    .eq("id", storeId)
+    .eq("tenant_id", session.user.tenantId)
+    .maybeSingle();
+
+  return Boolean(data);
 }
 
 export async function createPlace(formData: FormData) {
@@ -307,6 +355,10 @@ export async function updatePlace(formData: FormData) {
     return { error: gpsFields.error };
   }
 
+  if (!(await canManageStore(session, storeId))) {
+    return { error: "Place not found." };
+  }
+
   const { error } = await admin
     .from("retail_stores")
     .update({
@@ -336,7 +388,14 @@ export async function updatePlace(formData: FormData) {
   }
 
   try {
-    await syncPlaceRelations({ companyId, promoterIds, representativeIds, surveyFormIds, storeId, tagNames });
+    await syncPlaceRelations({
+      companyId,
+      promoterIds,
+      representativeIds,
+      surveyFormIds,
+      storeId,
+      tagNames
+    });
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Failed to save place relations." };
   }
@@ -346,13 +405,17 @@ export async function updatePlace(formData: FormData) {
 }
 
 export async function updatePlaceActiveStatus(formData: FormData) {
-  await requirePlaceManager();
+  const session = await requirePlaceManager();
   const admin = createSupabaseAdminClient();
   const storeId = formData.get("storeId") as string;
   const isActive = formData.get("isActive") === "true";
 
   if (!storeId) {
     return { error: "Place id is required." };
+  }
+
+  if (!(await canManageStore(session, storeId))) {
+    return { error: "Place not found." };
   }
 
   const { error } = await admin

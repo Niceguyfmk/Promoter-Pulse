@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE } from "@/shared/time/app-time";
 import { AttendanceButtons } from "./AttendanceButtons";
 
 type ShiftStatus = "scheduled" | "checked_in" | "checked_out" | "missed";
@@ -27,8 +28,16 @@ const statusStyles: Record<ShiftStatus, string> = {
 export function ShiftCard({ shift }: Props) {
   const startDate = new Date(shift.scheduled_start_at);
   const endDate = new Date(shift.scheduled_end_at);
-  const startTime = startDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const endTime = endDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const startTime = startDate.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: APP_TIME_ZONE
+  });
+  const endTime = endDate.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: APP_TIME_ZONE
+  });
 
   return (
     <article className="overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-[0_16px_40px_-32px_rgba(15,23,42,0.3)] transition hover:-translate-y-0.5 hover:shadow-[0_20px_48px_-28px_rgba(15,23,42,0.3)] sm:p-7">
@@ -75,6 +84,7 @@ export function ShiftCard({ shift }: Props) {
         <div className="text-left sm:text-right">
           <p className="text-lg font-medium text-text-2">
             {startDate.toLocaleDateString(undefined, {
+              timeZone: APP_TIME_ZONE,
               weekday: "short",
               day: "numeric",
               month: "short"

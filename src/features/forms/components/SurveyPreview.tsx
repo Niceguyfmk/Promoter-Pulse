@@ -7,6 +7,7 @@ import "survey-core/survey-core.css";
 import { promoterPulseTheme } from "../lib/theme";
 
 import { normalizeSurveyAnswers } from "../lib/survey-schema";
+import { hidePickedChoices } from "../lib/unique-choices";
 import type { Json } from "@/shared/supabase/database.types";
 
 export function SurveyPreview({
@@ -27,6 +28,7 @@ export function SurveyPreview({
   const model = useMemo(() => {
     const next = new Model(schema);
     next.applyTheme(promoterPulseTheme);
+    hidePickedChoices(next);
     next.data = normalizeSurveyAnswers(answers);
     next.mode = readOnly ? "display" : "edit";
     next.showCompletedPage = false;

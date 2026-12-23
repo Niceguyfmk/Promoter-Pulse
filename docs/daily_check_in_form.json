@@ -1,0 +1,185 @@
+{
+  "title": "Daily Check-In",
+  "headerView": "advanced",
+  "pages": [
+    {
+      "name": "page1",
+      "elements": [
+        {
+          "type": "text",
+          "name": "question1",
+          "title": "Interactions",
+          "inputType": "number",
+          "isRequired": true
+        },
+        {
+          "type": "text",
+          "name": "question2",
+          "title": "Demos",
+          "inputType": "number",
+          "isRequired": true
+        },
+        {
+          "type": "text",
+          "name": "question3",
+          "title": "Demos with Photo",
+          "inputType": "number"
+        },
+        {
+          "type": "text",
+          "name": "question4",
+          "title": "Daily Sales - Core Products",
+          "inputType": "number",
+          "isRequired": true
+        },
+        {
+          "type": "text",
+          "name": "question5",
+          "title": "Daily Sales - Accessories",
+          "inputType": "number",
+          "isRequired": true
+        },
+        {
+          "type": "matrixdynamic",
+          "name": "productSales",
+          "title": "Products sold",
+          "rowCount": 0,
+          "addRowText": "Add product",
+          "noRowsText": "No products added yet",
+          "columns": [
+            {
+              "name": "product",
+              "title": "Product",
+              "cellType": "dropdown",
+              "isRequired": true,
+              "isUnique": true,
+              "searchEnabled": true,
+              "searchMode": "contains",
+              "placeholder": "Start typing a product name",
+              "choices": [
+                "Noise Endeavour Pro BK",
+                "Noise Endeavour Pro BG",
+                "Noise ALT Buds CBLK",
+                "Noise ALT Buds CBLU",
+                "Noise ColorFit Pro 6 JBK",
+                "Noise ColorFit Pro 6 Rose Gold",
+                "Noise Endeavour 2 J/BLK",
+                "Noise Diva 2 Rose",
+                "Noise Halo V/Brown",
+                "Noise Endeavour BLK",
+                "Noise Endeavour VBWN",
+                "Noise ColorFit Pro 6 Max P/TTN",
+                "Noise ColorFit Pro 6 Max C/Black",
+                "Noise Master Buds Onyx",
+                "Noise Master Buds Silver",
+                "Noise Master Buds Titanium",
+                "Noise Master Buds 2 Mercury",
+                "Noise Master Buds 2 Carbon",
+                "Noise Master Buds 2 Aurum",
+                "Noise Luna Ring Gen 2 Size 6 LBLK",
+                "Noise Luna Ring Gen 2 Size 6 MBLK",
+                "Noise Luna Ring Gen 2 Size 6 RGLD",
+                "Noise Luna Ring Gen 2 Size 6 SGLD",
+                "Noise Luna Ring Gen 2 Size 6 SSLV",
+                "Noise Luna Ring Gen 2 Size 7 LBLK",
+                "Noise Luna Ring Gen 2 Size 7 MBLK",
+                "Noise Luna Ring Gen 2 Size 7 RGLD",
+                "Noise Luna Ring Gen 2 Size 7 SGLD",
+                "Noise Luna Ring Gen 2 Size 7 SSLV",
+                "Noise Luna Ring Gen 2 Size 8 LBLK",
+                "Noise Luna Ring Gen 2 Size 8 MBLK",
+                "Noise Luna Ring Gen 2 Size 8 RGLD",
+                "Noise Luna Ring Gen 2 Size 8 SGLD",
+                "Noise Luna Ring Gen 2 Size 8 SSLV",
+                "Noise Luna Ring Gen 2 Size 9 LBLK",
+                "Noise Luna Ring Gen 2 Size 9 MBLK",
+                "Noise Luna Ring Gen 2 Size 9 RGLD",
+                "Noise Luna Ring Gen 2 Size 9 SGLD",
+                "Noise Luna Ring Gen 2 Size 9 SSLV",
+                "Noise Luna Ring Gen 2 Size 10 LBLK",
+                "Noise Luna Ring Gen 2 Size 10 MBLK",
+                "Noise Luna Ring Gen 2 Size 10 RGLD",
+                "Noise Luna Ring Gen 2 Size 10 SGLD",
+                "Noise Luna Ring Gen 2 Size 10 SSLV",
+                "Noise Luna Ring Gen 2 Size 11 LBLK",
+                "Noise Luna Ring Gen 2 Size 11 MBLK",
+                "Noise Luna Ring Gen 2 Size 11 RGLD",
+                "Noise Luna Ring Gen 2 Size 11 SGLD",
+                "Noise Luna Ring Gen 2 Size 11 SSLV",
+                "Noise Luna Ring Gen 2 Size 12 LBLK",
+                "Noise Luna Ring Gen 2 Size 12 MBLK",
+                "Noise Luna Ring Gen 2 Size 12 RGLD",
+                "Noise Luna Ring Gen 2 Size 12 SGLD",
+                "Noise Luna Ring Gen 2 Size 12 SSLV",
+                "Noise Luna Ring Gen 2 Size 13 LBLK",
+                "Noise Luna Ring Gen 2 Size 13 MBLK",
+                "Noise Luna Ring Gen 2 Size 13 RGLD",
+                "Noise Luna Ring Gen 2 Size 13 SGLD",
+                "Noise Luna Ring Gen 2 Size 13 SSLV",
+                "Noise Luna Ring Gen 2 Size 14 LBLK",
+                "Noise Luna Ring Gen 2 Size 14 MBLK",
+                "Noise Luna Ring Gen 2 Size 14 RGLD",
+                "Noise Luna Ring Gen 2 Size 14 SGLD",
+                "Noise Luna Ring Gen 2 Size 14 SSLV",
+                "Noise Luna Ring Sizing Kit",
+                "Noise Luna Band Aloe Green",
+                "Noise Luna Band Desert Beige",
+                "Noise Luna Band Onyx Black",
+                "Noise Halo 2 VBWN",
+                "Noise Endeavour 2 SLV Grey",
+                "Noise ColorFit Pro 5 Max SBL",
+                "Noise ColorFit Pro 5 Max JBK",
+                "Noise ALT Clip CTPE",
+                "Noise ALT Clip CBLK"
+              ]
+            },
+            {
+              "name": "quantity",
+              "title": "Quantity sold",
+              "cellType": "text",
+              "inputType": "number",
+              "isRequired": true,
+              "min": 1
+            }
+          ]
+        },
+        {
+          "type": "comment",
+          "name": "question6",
+          "title": "Merchandising / Display Compliance",
+          "placeholder": "Notes"
+        }
+      ]
+    },
+    {
+      "name": "page2",
+      "elements": [
+        {
+          "type": "file",
+          "name": "question7",
+          "title": "Please take a selfie in-store",
+          "sourceType": "file-camera",
+          "showCommentArea": true,
+          "isRequired": true
+        },
+        {
+          "type": "file",
+          "name": "question8",
+          "title": "Please take a photo of complete Display & Fixture",
+          "sourceType": "file-camera",
+          "showCommentArea": true,
+          "isRequired": true,
+          "allowMultiple": true
+        },
+        {
+          "type": "file",
+          "name": "question9",
+          "title": "Demo Photos",
+          "sourceType": "file-camera",
+          "showCommentArea": true,
+          "allowMultiple": true
+        }
+      ]
+    }
+  ]
+}

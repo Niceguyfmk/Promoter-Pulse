@@ -8,6 +8,7 @@ import { promoterPulseTheme } from "../lib/theme";
 
 import type { Json } from "@/shared/supabase/database.types";
 import { normalizeSurveyAnswers } from "../lib/survey-schema";
+import { hidePickedChoices } from "../lib/unique-choices";
 import { uploadSurveyFileAction } from "@/features/attendance/server/visit-report-actions";
 import { useLoading } from "@/shared/loading";
 
@@ -54,6 +55,7 @@ export function AssignedSurveyForm({
 
     const nextModel = new Model(selectedForm.schema_json);
     nextModel.applyTheme(promoterPulseTheme);
+    hidePickedChoices(nextModel);
     nextModel.showCompletedPage = false;
     nextModel.completeText = "Save form";
     nextModel.data = normalizeSurveyAnswers(initialAnswers);

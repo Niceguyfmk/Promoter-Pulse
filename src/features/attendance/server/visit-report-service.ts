@@ -11,6 +11,8 @@ import {
 } from "../lib/gps-validation";
 import { MAX_VOICE_NOTE_SECONDS, MAX_VOICE_NOTES_PER_REPORT } from "../lib/voice-notes";
 import { closeStaleVisitReports } from "./close-stale-visits";
+import { addDays, appDayStart } from "@/shared/time/app-time";
+import { Model } from "survey-core";
 
 type StoreRow = Database["public"]["Tables"]["retail_stores"]["Row"];
 type UserRow = Database["public"]["Tables"]["users"]["Row"];
@@ -261,6 +263,12 @@ export class VisitReportService {
 
   async uploadSurveyFile(reportId: string, storeId: string, file: File) {
     const session = await this.authService.requireSession();
+    const report = await this.getEditableReport(reportId);
+
+    if (!report || report.store_id !== storeId) {
+      throw new AppError("INVALID_STATE", "This report can no longer be edited");
+    }
+
     await this.ensurePhotoBucket();
     const admin = createSupabaseAdminClient();
 
@@ -326,6 +334,40 @@ export class VisitReportService {
         };
       })
     );
+  }
+
+  // Form uploads are saved inside the answers as expiring signed links. Re-sign them on read,
+  // and only for files under the report's own company folder.
+  async withFreshAnswerUrls(answers: Json, tenantId: string): Promise<Json> {
+    if (Array.isArray(answers)) {
+      return Promise.all(answers.map((item) => this.withFreshAnswerUrls(item, tenantId)));
+    }
+
+    if (!answers || typeof answers !== "object") {
+      return answers;
+    }
+
+    const record = answers as Record<string, Json>;
+    if (typeof record.content === "string") {
+      const marker = `/object/sign/${VISIT_REPORT_PHOTO_BUCKET}/`;
+      const path = decodeURIComponent(record.content.split(marker)[1]?.split("?")[0] ?? "");
+      if (!path.startsWith(`${tenantId}/`) || path.includes("..")) {
+        return record;
+      }
+
+      const [signed] = await this.withSignedPhotoUrls([
+        { bucket: VISIT_REPORT_PHOTO_BUCKET, path, url: record.content }
+      ]);
+      return { ...record, content: signed?.url ?? record.content };
+    }
+
+    const entries = await Promise.all(
+      Object.entries(record).map(
+        async ([key, value]) =>
+          [key, await this.withFreshAnswerUrls(value as Json, tenantId)] as const
+      )
+    );
+    return Object.fromEntries(entries);
   }
 
   async uploadVoiceNote(args: {
@@ -565,13 +607,17 @@ export class VisitReportService {
 
     const { data: store, error: storeError } = await supabase
       .from("retail_stores")
-      .select("id, latitude, longitude, allowed_radius_meters, geofence_radius_meters")
+      .select("id, is_active, latitude, longitude, allowed_radius_meters, geofence_radius_meters")
       .eq("id", storeId)
       .eq("tenant_id", session.user.tenantId)
       .single();
 
     if (storeError || !store) {
       throw new AppError("NOT_FOUND", "Place not found");
+    }
+
+    if (store.is_active === false) {
+      throw new AppError("VALIDATION_ERROR", "This place is inactive");
     }
 
     const [{ data: assignment }, { data: shift }] = await Promise.all([
@@ -635,7 +681,8 @@ export class VisitReportService {
         checkin_lat: metadata.latitude,
         checkin_lng: metadata.longitude,
         checkin_accuracy: metadata.accuracy,
-        checkin_at: metadata.timestamp,
+        // Server time: the phone clock can be wrong or changed.
+        checkin_at: new Date().toISOString(),
         checkin_distance_meters: Number(validation.distanceMeters.toFixed(2))
       };
     }
@@ -645,8 +692,8 @@ export class VisitReportService {
       return existing;
     }
 
-    const insertClient = checkInType === "gps" ? createSupabaseAdminClient() : supabase;
-    const { data, error } = await insertClient
+    // Written with the service role after the checks above.
+    const { data, error } = await createSupabaseAdminClient()
       .from("visit_reports")
       .insert({
         tenant_id: session.user.tenantId,
@@ -706,7 +753,7 @@ export class VisitReportService {
 
     const { data: formRecord, error: formRecordError } = await supabase
       .from("survey_forms")
-      .select("id, name, tenant_id, is_active, deleted_at")
+      .select("id, name, tenant_id, is_active, deleted_at, schema_json")
       .eq("id", resolvedFormId)
       .maybeSingle();
 
@@ -736,6 +783,17 @@ export class VisitReportService {
 
     if (!assignment) {
       throw new AppError("VALIDATION_ERROR", "This form is not assigned to the selected place");
+    }
+
+    if (payload.submit) {
+      const model = new Model(formRecord.schema_json);
+      model.data = payload.formAnswers;
+      if (!model.validate(false, false)) {
+        throw new AppError(
+          "VALIDATION_ERROR",
+          "Answer all required questions in the form before you submit"
+        );
+      }
     }
 
     const existingPhotoItems = asVisitReportPhotoItems(existingReport.photo_items);
@@ -842,6 +900,7 @@ export class VisitReportService {
       this.withSignedPhotoUrls(asVisitReportVoiceNoteItems(report.voice_note_items))
     ]);
     report.photo_items = photoItems as Json;
+    report.form_answers = await this.withFreshAnswerUrls(report.form_answers, report.tenant_id);
 
     return { ...report, voiceNotes };
   }
@@ -889,14 +948,33 @@ export class VisitReportService {
       query = query.ilike("form_name", `%${filters.formName}%`);
     }
 
+    if (filters?.promoterName) {
+      // Resolve names first so the 50-row limit applies to matching reports only.
+      let usersQuery = admin.from("users").select("id, full_name, email");
+      if (!isAdmin) {
+        usersQuery = usersQuery.eq("tenant_id", session.user.tenantId);
+      }
+      const { data: users, error: usersError } = await usersQuery;
+      if (usersError) {
+        throw new AppError("INTERNAL_ERROR", "Failed to load reports", usersError);
+      }
+
+      const needle = filters.promoterName.toLowerCase();
+      query = query.in(
+        "promoter_user_id",
+        (users ?? [])
+          .filter((user) => (user.full_name || user.email).toLowerCase().includes(needle))
+          .map((user) => user.id)
+      );
+    }
+
     if (filters?.status && filters.status !== "all") {
       query = query.eq("status", filters.status === "under-review" ? "submitted" : filters.status);
     }
 
     if (filters?.submittedDate) {
-      const start = new Date(`${filters.submittedDate}T00:00:00`);
-      const end = new Date(start);
-      end.setDate(end.getDate() + 1);
+      const start = appDayStart(filters.submittedDate);
+      const end = addDays(start, 1);
       query = query
         .gte("checked_out_at", start.toISOString())
         .lt("checked_out_at", end.toISOString());
@@ -912,16 +990,7 @@ export class VisitReportService {
       throw new AppError("INTERNAL_ERROR", "Failed to load reports", error);
     }
 
-    const reports = (data ?? []) as unknown as VisitReportWithRelations[];
-    if (!filters?.promoterName) {
-      return reports;
-    }
-
-    const promoterName = filters.promoterName.toLowerCase();
-    return reports.filter((report) => {
-      const name = report.users?.full_name || report.users?.email || "";
-      return name.toLowerCase().includes(promoterName);
-    });
+    return (data ?? []) as unknown as VisitReportWithRelations[];
   }
 
   async listPromoterReports(filters: {
@@ -966,9 +1035,8 @@ export class VisitReportService {
     }
 
     if (filters.submittedDate) {
-      const start = new Date(`${filters.submittedDate}T00:00:00`);
-      const end = new Date(start);
-      end.setDate(end.getDate() + 1);
+      const start = appDayStart(filters.submittedDate);
+      const end = addDays(start, 1);
       query = query
         .gte("checked_out_at", start.toISOString())
         .lt("checked_out_at", end.toISOString());
@@ -994,7 +1062,7 @@ export class VisitReportService {
     }
 
     const admin = createSupabaseAdminClient();
-    const { error } = await admin
+    let query = admin
       .from("visit_reports")
       .update({
         status,
@@ -1004,8 +1072,15 @@ export class VisitReportService {
         updated_at: new Date().toISOString()
       })
       .eq("id", reportId)
-      .eq("tenant_id", session.user.tenantId)
-      .eq("status", "submitted");
+      .eq("status", "submitted")
+      .is("deleted_at", null);
+
+    // Platform admins can open any company's report, so they can review it too.
+    if (!session.roles.includes("admin")) {
+      query = query.eq("tenant_id", session.user.tenantId);
+    }
+
+    const { data, error } = await query.select("id").maybeSingle();
 
     if (error) {
       console.error("[VisitReportService] Failed to review report:", error);
@@ -1013,6 +1088,10 @@ export class VisitReportService {
         throw visitReportStoreError(error);
       }
       throw new AppError("INTERNAL_ERROR", "Failed to review report", error);
+    }
+
+    if (!data) {
+      throw new AppError("INVALID_STATE", "Report not found or no longer waiting for review");
     }
   }
 
@@ -1101,7 +1180,7 @@ export class VisitReportService {
       throw new AppError("FORBIDDEN", "Only admins can bulk delete reports");
     }
 
-    const cutoff = new Date(`${cutoffDate}T00:00:00`);
+    const cutoff = appDayStart(cutoffDate);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(cutoffDate) || Number.isNaN(cutoff.getTime())) {
       throw new AppError("VALIDATION_ERROR", "A valid cutoff date is required");
     }
