@@ -31,19 +31,22 @@ Promoter Pulse is a mobile-first Next.js + Supabase application for field promot
 There are only 3 roles:
 
 1. `admin`
+
 - Platform owner/global authority
 - Can invite users
 - Can assign/change roles
 - Has global visibility in the app query layer for core attendance/place views
 
 2. `manager`
+
 - Tenant-scoped operator
 - Can manage tenant-level operational data
 - Cannot assign/change roles
 
 3. `promoter`
+
 - Default role for new invited users
-- Can only access assigned/owned operational data (for example assigned shifts/places)
+- Can only access assigned/owned operational data (for example assigned places)
 
 ## Onboarding flow (invite-only)
 
@@ -56,10 +59,12 @@ Public self-signup is disabled for tenant assignment. New users are onboarded on
 3. If company is new, tenant is created first; if existing, existing tenant is used.
 4. Invited user completes invite/password setup flow.
 5. DB trigger `public.handle_new_user()` provisions:
+
 - `public.users` record
 - default `promoter` role in `public.user_role_assignments`
 
 Relevant migration:
+
 - `supabase/migrations/20260512190000_invite_only_onboarding.sql`
 
 ## Tenant model
@@ -72,14 +77,13 @@ Relevant migration:
 
 ### Primary protected tabs
 
-- `/activities`: activity feed / shift-focused home
+- `/activities`: activity feed and coverage overview
 - `/places`: places list and place workflows
-- `/schedule`: schedule view
 - `/reports`: reporting shell
 
 ### Mobile navigation behavior
 
-- Bottom mobile nav shows: `Activities`, `Places`, `Schedule`, `Menu`.
+- Bottom mobile nav shows: `Activities`, `Places`, `Menu`.
 - Extra options are grouped under `Menu`.
 - Desktop uses sidebar-style navigation; mobile uses fixed bottom navigation.
 

@@ -1,7 +1,5 @@
 export type AuditAction =
   | "auth.session_resolved"
-  | "shift.check_in"
-  | "shift.check_out"
   | "photo.signed_upload_requested"
   | "admin.user_updated"
   | "report.deleted";

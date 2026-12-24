@@ -609,24 +609,14 @@ export class VisitReportService {
       throw new AppError("VALIDATION_ERROR", "This place is inactive");
     }
 
-    const [{ data: assignment }, { data: shift }] = await Promise.all([
-      supabase
-        .from("place_promoter_assignments")
-        .select("store_id")
-        .eq("store_id", storeId)
-        .eq("user_id", session.user.id)
-        .maybeSingle(),
-      supabase
-        .from("shifts")
-        .select("id")
-        .eq("store_id", storeId)
-        .eq("promoter_user_id", session.user.id)
-        .eq("tenant_id", session.user.tenantId)
-        .limit(1)
-        .maybeSingle()
-    ]);
+    const { data: assignment } = await supabase
+      .from("place_promoter_assignments")
+      .select("store_id")
+      .eq("store_id", storeId)
+      .eq("user_id", session.user.id)
+      .maybeSingle();
 
-    if (!assignment && !shift) {
+    if (!assignment) {
       throw new AppError("FORBIDDEN", "This place is not assigned to you");
     }
 

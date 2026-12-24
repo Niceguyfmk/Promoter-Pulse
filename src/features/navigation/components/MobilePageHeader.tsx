@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 const titles: Array<{ prefix: string; title: string }> = [
   { prefix: "/activities", title: "Activities" },
   { prefix: "/places", title: "Places" },
-  { prefix: "/schedule", title: "Schedule" },
   { prefix: "/reports", title: "Reports" },
   { prefix: "/templates", title: "Templates" },
   { prefix: "/companies", title: "Companies" },

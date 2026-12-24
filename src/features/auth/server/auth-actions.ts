@@ -591,7 +591,7 @@ export async function deleteCompany(formData: FormData) {
     if (deleteError) {
       return {
         error:
-          "Failed to delete company. It may still be referenced by places, shifts, audits, or other operational records."
+          "Failed to delete company. It may still be referenced by places, audits, or other operational records."
       };
     }
 

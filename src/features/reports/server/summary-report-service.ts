@@ -8,7 +8,6 @@ import type { Database, Json } from "@/shared/supabase/database.types";
 import { APP_TIME_ZONE, addDays, appDayKey, appPeriodRange } from "@/shared/time/app-time";
 
 type VisitReportRow = Database["public"]["Tables"]["visit_reports"]["Row"];
-type ShiftRow = Database["public"]["Tables"]["shifts"]["Row"];
 
 export type SummaryReportPeriod = "day" | "week" | "month" | "year";
 
@@ -50,13 +49,6 @@ export type SummaryReportData = {
   salesAndMerchandising: {
     salesDocuments: number;
     totalValue: number;
-  };
-  visitPlans: {
-    totalVisitsDone: number;
-    scheduled: number;
-    visitedAsScheduled: number;
-    unscheduledVisits: number;
-    missedSchedule: number;
   };
   checkInStatus: {
     gpsVerified: number;
@@ -110,13 +102,6 @@ export class SummaryReportService {
       .gte("checked_out_at", range.start.toISOString())
       .lt("checked_out_at", range.end.toISOString());
 
-    let shiftsQuery = supabase
-      .from("shifts")
-      .select("*")
-      .is("deleted_at", null)
-      .gte("scheduled_start_at", range.start.toISOString())
-      .lt("scheduled_start_at", range.end.toISOString());
-
     const tenantQuery = supabase
       .from("tenants")
       .select("name")
@@ -125,30 +110,22 @@ export class SummaryReportService {
 
     if (isManager || !isAdmin) {
       reportsQuery = reportsQuery.eq("tenant_id", session.user.tenantId);
-      shiftsQuery = shiftsQuery.eq("tenant_id", session.user.tenantId);
     }
 
     if (selectedPromoterId) {
       reportsQuery = reportsQuery.eq("promoter_user_id", selectedPromoterId);
-      shiftsQuery = shiftsQuery.eq("promoter_user_id", selectedPromoterId);
     }
 
     if (!isAdmin && !isManager) {
       reportsQuery = reportsQuery.eq("promoter_user_id", session.user.id);
-      shiftsQuery = shiftsQuery.eq("promoter_user_id", session.user.id);
     }
 
-    const [
-      { data: reports, error: reportsError },
-      { data: shifts, error: shiftsError },
-      { data: tenant }
-    ] = await Promise.all([
+    const [{ data: reports, error: reportsError }, { data: tenant }] = await Promise.all([
       fetchAllRows((from, to) => reportsQuery.order("id").range(from, to)),
-      fetchAllRows((from, to) => shiftsQuery.order("id").range(from, to)),
       tenantQuery
     ]);
 
-    const error = reportsError || shiftsError;
+    const error = reportsError;
     if (error) {
       console.error("[SummaryReportService] Failed to load summary report:", error);
       throw new AppError("INTERNAL_ERROR", "Failed to load summary report", error);
@@ -202,7 +179,6 @@ export class SummaryReportService {
       period,
       range,
       reports: reportRows,
-      shifts: (shifts ?? []) as ShiftRow[],
       storesWithGps,
       labelsByForm,
       promoters,
@@ -267,7 +243,6 @@ function buildSummaryReport({
   period,
   range,
   reports,
-  shifts,
   storesWithGps,
   labelsByForm,
   promoters,
@@ -277,7 +252,6 @@ function buildSummaryReport({
   period: SummaryReportPeriod;
   range: SummaryRange;
   reports: VisitReportRow[];
-  shifts: ShiftRow[];
   storesWithGps: Set<string>;
   labelsByForm: Map<string, Record<string, string>>;
   promoters: SummaryPromoterOption[];
@@ -334,12 +308,6 @@ function buildSummaryReport({
     (total, report) => total + extractCurrencyTotal(report.sales_numbers),
     0
   );
-  const scheduledMatches = matchScheduledVisits(reports, shifts);
-  const missedSchedule = shifts.filter((shift) => {
-    const ended = new Date(shift.scheduled_end_at).getTime() < Date.now();
-    return shift.status === "missed" || (shift.status === "scheduled" && ended);
-  }).length;
-
   return {
     promoters,
     selectedPromoterId,
@@ -368,13 +336,6 @@ function buildSummaryReport({
     salesAndMerchandising: {
       salesDocuments,
       totalValue
-    },
-    visitPlans: {
-      totalVisitsDone: reports.length,
-      scheduled: shifts.length,
-      visitedAsScheduled: scheduledMatches,
-      unscheduledVisits: Math.max(reports.length - scheduledMatches, 0),
-      missedSchedule
     },
     checkInStatus: {
       // Same classification as the Review tab's check-in pill.
@@ -563,40 +524,6 @@ function extractCurrencyTotal(value: Json): number {
 
   visit(value);
   return candidates.reduce((total, candidate) => total + candidate, 0);
-}
-
-function matchScheduledVisits(reports: VisitReportRow[], shifts: ShiftRow[]) {
-  const availableShiftKeys = new Map<string, number>();
-
-  for (const shift of shifts) {
-    const key = scheduledVisitKey(
-      shift.promoter_user_id,
-      shift.store_id,
-      new Date(shift.scheduled_start_at)
-    );
-    availableShiftKeys.set(key, (availableShiftKeys.get(key) ?? 0) + 1);
-  }
-
-  let matches = 0;
-  for (const report of reports) {
-    const key = scheduledVisitKey(
-      report.promoter_user_id,
-      report.store_id,
-      new Date(report.checked_out_at || report.started_at)
-    );
-    const available = availableShiftKeys.get(key) ?? 0;
-
-    if (available > 0) {
-      matches += 1;
-      availableShiftKeys.set(key, available - 1);
-    }
-  }
-
-  return matches;
-}
-
-function scheduledVisitKey(promoterUserId: string, storeId: string, date: Date) {
-  return `${promoterUserId}:${storeId}:${dayKey(date)}`;
 }
 
 function averageByDay(

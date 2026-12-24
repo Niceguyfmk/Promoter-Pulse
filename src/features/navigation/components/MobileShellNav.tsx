@@ -49,20 +49,6 @@ const primaryItems: PrimaryItem[] = [
         />
       </svg>
     )
-  },
-  {
-    label: "Schedule",
-    href: "/schedule",
-    icon: (
-      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          d="M8 2v3m8-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1Z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.9"
-        />
-      </svg>
-    )
   }
 ];
 
@@ -151,7 +137,7 @@ export function MobileShellNav({
         </section>
       ) : null}
 
-      <nav className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-4 gap-1 border-t border-border bg-card/98 px-3 pb-[calc(env(safe-area-inset-bottom)+0.7rem)] pt-2 shadow-[0_-18px_45px_-30px_rgba(15,23,42,0.45)] backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 gap-1 border-t border-border bg-card/98 px-3 pb-[calc(env(safe-area-inset-bottom)+0.7rem)] pt-2 shadow-[0_-18px_45px_-30px_rgba(15,23,42,0.45)] backdrop-blur lg:hidden">
         {primaryItems.map((item) => {
           const active = matchesPath(pathname, item.href);
 

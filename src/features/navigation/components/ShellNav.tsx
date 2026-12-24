@@ -43,20 +43,6 @@ export const primaryNav: NavItem[] = [
     )
   },
   {
-    label: "Schedule",
-    href: "/schedule",
-    icon: (
-      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          d="M8 2v3m8-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1Z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.8"
-        />
-      </svg>
-    )
-  },
-  {
     label: "Reports",
     href: "/reports",
     icon: (

@@ -121,12 +121,9 @@ export function RemoteVisitWorkspace({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 border-t border-ink-3 bg-ink text-white">
-          <button className="h-14 text-xs font-bold uppercase" type="button">
-            Schedule
-          </button>
+        <div className="grid grid-cols-2 border-t border-ink-3 bg-ink text-white">
           <button
-            className="h-14 border-x border-white/15 text-xs font-bold uppercase"
+            className="h-14 border-r border-white/15 text-xs font-bold uppercase"
             type="button"
           >
             Contact
