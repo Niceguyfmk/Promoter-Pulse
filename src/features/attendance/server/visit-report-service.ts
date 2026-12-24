@@ -98,7 +98,7 @@ function visitReportStoreError(error: unknown) {
   if (isMissingVisitReportsTable(error)) {
     return new AppError(
       "INTERNAL_ERROR",
-      "Visit reports are not set up in Supabase yet. Run the latest database migration, then try remote check-in again.",
+      "Visit reports are not set up in Supabase yet. Run the latest database migration, then try checking in again.",
       error
     );
   }
@@ -582,25 +582,14 @@ export class VisitReportService {
     return data as VisitReportRow | null;
   }
 
-  async startRemoteCheckIn(storeId: string) {
-    return this.startCheckIn(storeId, "remote");
-  }
-
+  // GPS is the only way to check in: the promoter must be inside the store radius.
   async startGpsCheckIn(storeId: string, metadata: GpsCheckInMetadata) {
-    return this.startCheckIn(storeId, "gps", metadata);
-  }
-
-  private async startCheckIn(
-    storeId: string,
-    checkInType: "remote" | "gps",
-    metadata?: GpsCheckInMetadata
-  ) {
     const session = await this.authService.requireSession();
     if (
       !session.roles.includes("promoter") ||
       session.roles.some((role) => role === "admin" || role === "manager")
     ) {
-      throw new AppError("FORBIDDEN", "Only promoters can start remote check-in");
+      throw new AppError("FORBIDDEN", "Only promoters can check in");
     }
 
     const supabase = await createSupabaseServerClient();
@@ -641,50 +630,19 @@ export class VisitReportService {
       throw new AppError("FORBIDDEN", "This place is not assigned to you");
     }
 
-    let gpsUpdate:
-      | Pick<
-          Database["public"]["Tables"]["visit_reports"]["Insert"],
-          | "checkin_lat"
-          | "checkin_lng"
-          | "checkin_accuracy"
-          | "checkin_at"
-          | "checkin_distance_meters"
-        >
-      | undefined;
+    if (store.latitude == null || store.longitude == null) {
+      throw new AppError("VALIDATION_ERROR", "This place does not have GPS coordinates configured");
+    }
 
-    if (checkInType === "gps") {
-      if (!metadata) {
-        throw new AppError("VALIDATION_ERROR", "GPS check-in metadata is required");
-      }
+    const validation = validateGpsCheckIn(metadata, {
+      latitude: Number(store.latitude),
+      longitude: Number(store.longitude),
+      allowedRadiusMeters:
+        store.allowed_radius_meters ?? store.geofence_radius_meters ?? DEFAULT_ALLOWED_RADIUS_METERS
+    });
 
-      if (store.latitude == null || store.longitude == null) {
-        throw new AppError(
-          "VALIDATION_ERROR",
-          "This place does not have GPS coordinates configured"
-        );
-      }
-
-      const validation = validateGpsCheckIn(metadata, {
-        latitude: Number(store.latitude),
-        longitude: Number(store.longitude),
-        allowedRadiusMeters:
-          store.allowed_radius_meters ??
-          store.geofence_radius_meters ??
-          DEFAULT_ALLOWED_RADIUS_METERS
-      });
-
-      if (!validation.allowed) {
-        throw new AppError("VALIDATION_ERROR", validation.message);
-      }
-
-      gpsUpdate = {
-        checkin_lat: metadata.latitude,
-        checkin_lng: metadata.longitude,
-        checkin_accuracy: metadata.accuracy,
-        // Server time: the phone clock can be wrong or changed.
-        checkin_at: new Date().toISOString(),
-        checkin_distance_meters: Number(validation.distanceMeters.toFixed(2))
-      };
+    if (!validation.allowed) {
+      throw new AppError("VALIDATION_ERROR", validation.message);
     }
 
     const existing = await this.getActiveReportForPlace(storeId);
@@ -699,19 +657,24 @@ export class VisitReportService {
         tenant_id: session.user.tenantId,
         store_id: storeId,
         promoter_user_id: session.user.id,
-        check_in_type: checkInType,
+        check_in_type: "gps",
         status: "draft",
-        ...gpsUpdate
+        checkin_lat: metadata.latitude,
+        checkin_lng: metadata.longitude,
+        checkin_accuracy: metadata.accuracy,
+        // Server time: the phone clock can be wrong or changed.
+        checkin_at: new Date().toISOString(),
+        checkin_distance_meters: Number(validation.distanceMeters.toFixed(2))
       })
       .select("*")
       .single();
 
     if (error || !data) {
-      console.error("[VisitReportService] Failed to start remote check-in:", error);
+      console.error("[VisitReportService] Failed to check in:", error);
       if (error && isMissingVisitReportsTable(error)) {
         throw visitReportStoreError(error);
       }
-      throw new AppError("INTERNAL_ERROR", "Failed to start remote check-in", error);
+      throw new AppError("INTERNAL_ERROR", "Failed to check in", error);
     }
 
     return data as VisitReportRow;

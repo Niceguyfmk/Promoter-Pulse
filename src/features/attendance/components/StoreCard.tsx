@@ -1,7 +1,6 @@
 import type { Database } from "@/shared/supabase/database.types";
 import type { Route } from "next";
 import { GpsCheckInButton } from "./GpsCheckInButton";
-import { RemoteCheckInForm } from "./RemoteCheckInForm";
 import { FormSubmitButton, LoadingLink } from "@/shared/loading";
 
 type StoreRow = Database["public"]["Tables"]["retail_stores"]["Row"];
@@ -68,8 +67,7 @@ export function StoreCard({ canManage, store, toggleAction }: Props) {
               ) : null}
             </div>
           ) : (
-            <div className="mb-4 grid grid-cols-2 gap-3">
-              <RemoteCheckInForm storeId={store.id} />
+            <div className="mb-4">
               <GpsCheckInButton
                 storeId={store.id}
                 storeLocation={{

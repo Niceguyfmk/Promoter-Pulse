@@ -38,38 +38,9 @@ function fileSummary(formData: FormData, key: string, label: string) {
   };
 }
 
-export async function startRemoteCheckInAction(formData: FormData) {
-  const storeId = formData.get("storeId") as string;
-  await createVisitReportService().startRemoteCheckIn(storeId);
-  revalidatePath("/places");
-  redirect(`/places/${storeId}` as Route);
-}
-
-export type RemoteCheckInState = {
-  error: string | null;
-};
-
 export type GpsCheckInState = {
   error: string | null;
 };
-
-export async function startRemoteCheckInFormAction(
-  _state: RemoteCheckInState,
-  formData: FormData
-): Promise<RemoteCheckInState> {
-  const storeId = formData.get("storeId") as string;
-
-  try {
-    await createVisitReportService().startRemoteCheckIn(storeId);
-  } catch (error) {
-    return {
-      error: isAppError(error) ? error.message : "Failed to start remote check-in"
-    };
-  }
-
-  revalidatePath("/places");
-  redirect(`/places/${storeId}` as Route);
-}
 
 export async function startGpsCheckInAction(formData: FormData): Promise<GpsCheckInState> {
   const storeId = formData.get("storeId") as string;
