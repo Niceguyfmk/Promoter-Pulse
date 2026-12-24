@@ -1,10 +1,8 @@
 import {
   createAttendanceService,
   type ActivitySummaryPeriod,
-  type AttendanceShift,
   type CoverageStore
 } from "@/features/attendance/server/attendance-service";
-import { ShiftCard } from "@/features/attendance/components/ShiftCard";
 import { StartWorkdayCard } from "@/features/attendance/components/StartWorkdayCard";
 import { createAuthService } from "@/features/auth/server/app-auth-service";
 import { ActivityPeriodDropdown } from "./ActivityPeriodDropdown";
@@ -20,14 +18,11 @@ export default async function ActivitiesPage({
     session.roles.includes("promoter") &&
     !session.roles.some((role) => role === "admin" || role === "manager");
   const attendanceService = createAttendanceService();
-  const [shifts, todaySummary, coverageStores] = await Promise.all([
-    attendanceService.getUpcomingShifts(),
+  const [todaySummary, coverageStores] = await Promise.all([
     attendanceService.getTodayActivitySummary(period),
     attendanceService.getCoverageStores()
   ]);
   const activeWorkflow = isPromoter ? await attendanceService.getActiveWorkflowVisit() : null;
-
-  const totalShifts = shifts?.length ?? 0;
 
   if (isPromoter) {
     return (
@@ -36,29 +31,12 @@ export default async function ActivitiesPage({
 
         <PeriodFilter currentPeriod={period} />
 
-        <section className="grid grid-cols-3 gap-2 sm:gap-4">
-          <MetricCard label="Assigned visits" tone="info" value={todaySummary.visits} />
+        <section className="grid grid-cols-2 gap-2 sm:gap-4">
           <MetricCard label="In progress" tone="warning" value={todaySummary.activeReps} />
           <MetricCard label="Completed" tone="success" value={todaySummary.completed} />
         </section>
 
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-semibold tracking-tight text-text">Today&apos;s visits</h2>
-            <span className="rounded-full border border-border bg-card px-3 py-1 text-sm font-medium text-text-2">
-              {totalShifts} scheduled
-            </span>
-          </div>
-          <div className="space-y-4">
-            {shifts && shifts.length > 0 ? (
-              shifts.map((shift) => <ShiftCard key={shift.id} shift={shift as AttendanceShift} />)
-            ) : (
-              <EmptyState title="No visits scheduled" />
-            )}
-          </div>
-        </section>
-
-        {/* Reserves space so the fixed StartWorkdayCard doesn't cover the last visit on mobile. */}
+        {/* Reserves space so the fixed StartWorkdayCard doesn't cover the content on mobile. */}
         <div className="h-24 lg:hidden" aria-hidden="true" />
       </main>
     );
@@ -73,8 +51,7 @@ export default async function ActivitiesPage({
               Activity Feed
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-text-2 sm:text-base">
-              Review your assigned store visits, attendance status, and shift actions from one field
-              dashboard.
+              Review store visits and attendance status from one field dashboard.
             </p>
           </div>
 
@@ -89,57 +66,38 @@ export default async function ActivitiesPage({
           <CoverageMap stores={coverageStores} />
 
           <aside className="border-t border-border bg-surface/70 p-5 sm:p-6 xl:border-l xl:border-t-0">
-            <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
               <MetricCard label="Active reps" value={todaySummary.activeReps} />
-              <MetricCard label="Visits" value={todaySummary.visits} />
               <MetricCard label="Completed" value={todaySummary.completed} />
             </div>
           </aside>
         </div>
       </section>
 
-      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.9fr)]">
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-semibold tracking-tight text-text">Assigned shifts</h2>
-            <span className="rounded-full border border-border bg-card px-3 py-1 text-sm font-medium text-text-2">
-              {totalShifts} scheduled
-            </span>
-          </div>
-          <div className="space-y-4">
-            {shifts && shifts.length > 0 ? (
-              shifts.map((shift) => <ShiftCard key={shift.id} shift={shift as AttendanceShift} />)
-            ) : (
-              <EmptyState title="No shifts scheduled" />
-            )}
-          </div>
-        </div>
+      <section className="grid gap-4 md:grid-cols-2">
+        <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-text-2">
+            Today&apos;s focus
+          </p>
+          <h3 className="mt-3 text-2xl font-semibold tracking-tight text-text">
+            Capture attendance cleanly
+          </h3>
+          <ul className="mt-5 space-y-3 text-sm leading-6 text-text-2">
+            <li className="flex gap-3">
+              <span className="mt-1 h-2.5 w-2.5 rounded-full bg-garnet" />
+              Enable location access before check-in so your visit is recorded correctly.
+            </li>
+            <li className="flex gap-3">
+              <span className="mt-1 h-2.5 w-2.5 rounded-full bg-border" />
+              Keep your phone online after attendance actions until sync completes.
+            </li>
+          </ul>
+        </section>
 
-        <aside className="space-y-4">
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-text-2">
-              Today&apos;s focus
-            </p>
-            <h3 className="mt-3 text-2xl font-semibold tracking-tight text-text">
-              Stay on schedule and capture attendance cleanly
-            </h3>
-            <ul className="mt-5 space-y-3 text-sm leading-6 text-text-2">
-              <li className="flex gap-3">
-                <span className="mt-1 h-2.5 w-2.5 rounded-full bg-garnet" />
-                Enable location access before check-in so your visit is recorded correctly.
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-1 h-2.5 w-2.5 rounded-full bg-border" />
-                Keep your phone online after attendance actions until sync completes.
-              </li>
-            </ul>
-          </section>
-
-          <section className="rounded-2xl border border-ink-3 bg-ink p-6 text-white shadow-sm">
-            <p className="text-sm uppercase tracking-[0.18em] text-brass">Sync status</p>
-            <h3 className="mt-3 text-2xl font-semibold tracking-tight">Online session active</h3>
-          </section>
-        </aside>
+        <section className="rounded-2xl border border-ink-3 bg-ink p-6 text-white shadow-sm">
+          <p className="text-sm uppercase tracking-[0.18em] text-brass">Sync status</p>
+          <h3 className="mt-3 text-2xl font-semibold tracking-tight">Online session active</h3>
+        </section>
       </section>
     </main>
   );
@@ -172,27 +130,6 @@ function PeriodFilter({ currentPeriod }: { currentPeriod: ActivitySummaryPeriod 
           {periodLabels[period]}
         </a>
       ))}
-    </div>
-  );
-}
-
-function EmptyState({ title }: { title: string }) {
-  return (
-    <div className="rounded-2xl border border-dashed border-border bg-card/75 px-8 py-16 text-center shadow-sm">
-      <div className="mx-auto grid h-16 w-16 place-items-center rounded-xl bg-surface text-text-2">
-        <svg className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            d="M8 2v3m8-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2 2V6a1 1 0 0 1 1-1Z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.8"
-          />
-        </svg>
-      </div>
-      <h3 className="mt-5 text-xl font-semibold text-text">{title}</h3>
-      <p className="mt-2 text-sm leading-6 text-text-2">
-        Contact your manager for updates or assignments.
-      </p>
     </div>
   );
 }

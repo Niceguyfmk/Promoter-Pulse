@@ -1163,13 +1163,6 @@ function SummaryReportsView({
     summary.formsBreakdown.length > 0
       ? summary.formsBreakdown
       : [{ label: "Daily Check-in", value: 0 }];
-  const visitPlanRows: SummaryReportMetric[] = [
-    { label: "Total visits done", value: summary.visitPlans.totalVisitsDone },
-    { label: "Scheduled", value: summary.visitPlans.scheduled },
-    { label: "Visited as scheduled", value: summary.visitPlans.visitedAsScheduled },
-    { label: "Unscheduled visits", value: summary.visitPlans.unscheduledVisits },
-    { label: "Missed schedule", value: summary.visitPlans.missedSchedule }
-  ];
 
   return (
     <main className="space-y-6 lg:space-y-8">
@@ -1291,17 +1284,6 @@ function SummaryReportsView({
           </div>
         </div>
       </section>
-
-      <SummaryBreakdownSection
-        chart={
-          <DonutChart
-            data={visitPlanRows}
-            palette={["#62666e", "#8e2a3b", "#1f8f5d", "#a9824a", "#c93b3b"]}
-          />
-        }
-        rows={visitPlanRows}
-        title="Visit Plans"
-      />
     </main>
   );
 }
