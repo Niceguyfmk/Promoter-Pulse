@@ -110,7 +110,7 @@ export function RemoteVisitWorkspace({
             </LoadingLink>
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-brass">
-                Remote check-in
+                Store visit
               </p>
               <h1 className="mt-2 text-2xl font-bold text-white sm:text-4xl">{store.name}</h1>
               <p className="mt-2 max-w-2xl text-sm text-white/85">

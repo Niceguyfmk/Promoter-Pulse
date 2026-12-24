@@ -395,18 +395,17 @@ export class AttendanceService {
 
     // 2. Geofence validation
     const store = (shift as unknown as { store: RetailStoreRow | null }).store;
-    if (store?.latitude != null && store.longitude != null) {
-      const distance = calculateHaversineDistanceMeters(request, {
-        latitude: Number(store.latitude),
-        longitude: Number(store.longitude)
-      });
-      const radius =
-        store.allowed_radius_meters ??
-        store.geofence_radius_meters ??
-        DEFAULT_ALLOWED_RADIUS_METERS;
-      if (distance > radius) {
-        throw new AppError("VALIDATION_ERROR", OUTSIDE_STORE_RADIUS_MESSAGE);
-      }
+    if (store?.latitude == null || store.longitude == null) {
+      throw new AppError("VALIDATION_ERROR", "This place does not have GPS coordinates configured");
+    }
+    const distance = calculateHaversineDistanceMeters(request, {
+      latitude: Number(store.latitude),
+      longitude: Number(store.longitude)
+    });
+    const radius =
+      store.allowed_radius_meters ?? store.geofence_radius_meters ?? DEFAULT_ALLOWED_RADIUS_METERS;
+    if (distance > radius) {
+      throw new AppError("VALIDATION_ERROR", OUTSIDE_STORE_RADIUS_MESSAGE);
     }
 
     // 3. Update shift (service role: ownership and status were checked above)
