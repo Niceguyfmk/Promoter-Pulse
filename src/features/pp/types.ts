@@ -80,6 +80,9 @@ export type Person = {
   sales: Sale[];
   /** Dates on which a DSR was sent. */
   dsrDates: string[];
+  notes: VoiceNote[];
+  /** Finished shifts in the month, newest first. */
+  reports: Shift[];
   storeIds: string[];
   target: Target;
   todayShifts: Shift[];

@@ -7,7 +7,7 @@ import { createAuthService } from "@/features/auth/server/app-auth-service";
 import { createSupabaseAdminClient } from "@/shared/supabase/server";
 import { addDays, appDayKey, appDayStart } from "@/shared/time/app-time";
 
-import type { AppData, Break, Person, Sale, Shift, Store, Target } from "../types";
+import type { AppData, Break, Person, Sale, Shift, Store, Target, VoiceNote } from "../types";
 
 export const SELFIE_BUCKET = "shift-selfies";
 export const NOTE_BUCKET = "shift-voice-notes";
@@ -140,6 +140,15 @@ const toSale = (row: SaleRow): Sale => ({
   shiftId: row.shift_id,
   status: row.status,
   time: Date.parse(row.created_at)
+});
+
+const toNote = (row: Record<string, string | number>, urls: Map<string, string>): VoiceNote => ({
+  date: row.work_date as string,
+  id: row.id as string,
+  seconds: Number(row.seconds),
+  shiftId: row.shift_id as string,
+  time: Date.parse(row.created_at as string),
+  url: urls.get(row.path as string) ?? ""
 });
 
 export async function closeShift(
@@ -296,14 +305,7 @@ export async function loadApp(ctx: Context): Promise<AppData> {
     isAdmin: ctx.isAdmin,
     me: { email: ctx.email, id: ctx.userId, name: ctx.name },
     myStoreIds: stores.filter((store) => mine.has(store.id)).map((store) => store.id),
-    notes: noteRows.map((row) => ({
-      date: row.work_date as string,
-      id: row.id as string,
-      seconds: Number(row.seconds),
-      shiftId: row.shift_id as string,
-      time: Date.parse(row.created_at as string),
-      url: audio.get(row.path as string) ?? ""
-    })),
+    notes: noteRows.map((row) => toNote(row, audio)),
     products: (must(products) as Array<Record<string, unknown>>).map((row) => ({
       id: row.id as string,
       name: row.name as string,
@@ -318,20 +320,27 @@ export async function loadApp(ctx: Context): Promise<AppData> {
   };
 }
 
-export async function loadTeam(ctx: Context): Promise<Person[]> {
-  const since = monthStart();
+/** The team's month (YYYY-MM, this month by default). */
+export async function loadTeam(ctx: Context, month?: string): Promise<Person[]> {
+  const since = month ? `${month}-01` : monthStart();
+  const [year, number] = since.split("-").map(Number) as [number, number];
+  const until = new Date(Date.UTC(year, number, 1)).toISOString().slice(0, 10);
   const today = appDayKey(new Date());
   const users = must(
     await ctx.db
       .from("users")
-      .select("id, email, full_name")
+      .select("id, email, full_name, is_active, deleted_at")
       .eq("tenant_id", ctx.tenantId)
-      .eq("is_active", true)
-      .is("deleted_at", null)
       .order("full_name")
-  ) as Array<{ email: string; full_name: string | null; id: string }>;
+  ) as Array<{
+    deleted_at: string | null;
+    email: string;
+    full_name: string | null;
+    id: string;
+    is_active: boolean;
+  }>;
   const ids = users.map((user) => user.id);
-  const [roles, assignments, targets, shifts, sales] = await Promise.all([
+  const [roles, assignments, targets, shifts, sales, notes] = await Promise.all([
     ctx.db.from("user_role_assignments").select("user_id, role_id").in("user_id", ids),
     ctx.db.from("place_promoter_assignments").select("user_id, store_id").in("user_id", ids),
     ctx.db.from("pp_promoter_targets").select("*").in("user_id", ids),
@@ -340,12 +349,21 @@ export async function loadTeam(ctx: Context): Promise<Person[]> {
       .select("*")
       .eq("tenant_id", ctx.tenantId)
       .gte("work_date", since)
+      .lt("work_date", until)
       .order("check_in_at"),
     ctx.db
       .from("pp_sales")
       .select("*")
       .eq("tenant_id", ctx.tenantId)
       .gte("work_date", since)
+      .lt("work_date", until)
+      .order("created_at"),
+    ctx.db
+      .from("pp_voice_notes")
+      .select("*")
+      .eq("tenant_id", ctx.tenantId)
+      .gte("work_date", since)
+      .lt("work_date", until)
       .order("created_at")
   ]);
   const shiftRows = must(shifts) as ShiftRow[];
@@ -353,17 +371,28 @@ export async function loadTeam(ctx: Context): Promise<Person[]> {
   const roleRows = must(roles) as Array<{ role_id: string; user_id: string }>;
   const assignmentRows = must(assignments) as Array<{ store_id: string; user_id: string }>;
   const targetRows = must(targets) as Array<Record<string, unknown>>;
-  const selfies = await signed(
-    ctx,
-    SELFIE_BUCKET,
-    shiftRows.flatMap((row) => (row.work_date === today ? (row.selfie_path ?? []) : []))
-  );
+  const noteRows = must(notes) as Array<Record<string, string | number>>;
+  const [selfies, audio] = await Promise.all([
+    signed(
+      ctx,
+      SELFIE_BUCKET,
+      shiftRows.flatMap((row) => row.selfie_path ?? [])
+    ),
+    signed(
+      ctx,
+      NOTE_BUCKET,
+      noteRows.map((row) => row.path as string)
+    )
+  ]);
 
+  // Someone who has left still appears in the months they worked.
   return users
     .filter(
       (user) =>
-        roleRows.some((row) => row.user_id === user.id && row.role_id === "promoter") ||
-        shiftRows.some((row) => row.user_id === user.id)
+        shiftRows.some((row) => row.user_id === user.id) ||
+        (user.is_active &&
+          !user.deleted_at &&
+          roleRows.some((row) => row.user_id === user.id && row.role_id === "promoter"))
     )
     .map((user) => {
       const own = shiftRows.filter((row) => row.user_id === user.id);
@@ -373,6 +402,11 @@ export async function loadTeam(ctx: Context): Promise<Person[]> {
         email: user.email,
         id: user.id,
         name: user.full_name || user.email,
+        notes: noteRows.filter((row) => row.user_id === user.id).map((row) => toNote(row, audio)),
+        reports: own
+          .filter((row) => row.check_out_at)
+          .reverse()
+          .map((row) => toShift(row, selfies)),
         sales: saleRows.filter((row) => row.user_id === user.id).map(toSale),
         storeIds: assignmentRows
           .filter((row) => row.user_id === user.id)
