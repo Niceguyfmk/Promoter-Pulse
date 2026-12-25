@@ -183,6 +183,7 @@ export async function closeOverdue(ctx: Context) {
       .is("check_out_at", null)
   ) as Array<Pick<ShiftRow, "id" | "breaks" | "work_date" | "shift_end" | "check_in_at">>;
 
+  let closed = 0;
   for (const row of open) {
     const dayEnd = addDays(appDayStart(row.work_date), 1).getTime() - 60_000;
     const end = /^\d{2}:\d{2}$/.test(row.shift_end)
@@ -193,8 +194,10 @@ export async function closeOverdue(ctx: Context) {
 
     if (Date.now() >= (usesEnd ? end + 30 * 60_000 : dayEnd)) {
       await closeShift(ctx, row, at, true, "shift time ended");
+      closed += 1;
     }
   }
+  return closed;
 }
 
 export async function loadStores(ctx: Context): Promise<Store[]> {
@@ -242,7 +245,8 @@ const toTarget = (row: Record<string, unknown> | null | undefined): Target =>
     : defaultTarget;
 
 export async function loadApp(ctx: Context): Promise<AppData> {
-  await closeOverdue(ctx);
+  // Runs beside the reads. In the rare case it closes a shift, read again.
+  const overdue = closeOverdue(ctx);
   const since = monthStart();
 
   const [stores, assigned, target, products, shifts, sales, notes, settings, consent] =
@@ -282,6 +286,7 @@ export async function loadApp(ctx: Context): Promise<AppData> {
       ctx.db.from("pp_consents").select("user_id").eq("user_id", ctx.userId).maybeSingle()
     ]);
 
+  if (await overdue) return loadApp(ctx);
   const shiftRows = must(shifts) as ShiftRow[];
   const noteRows = must(notes) as Array<Record<string, string | number>>;
   const [selfies, audio] = await Promise.all([

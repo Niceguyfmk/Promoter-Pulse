@@ -351,13 +351,18 @@ export function SaleLines({
       <div className="r" style={{ width: 84, fontWeight: 600 }}>
         {money(sale.qty * sale.price)}
       </div>
-      {locked || sale.status !== "pending" || !act ? (
+      {locked || sale.status !== "pending" || !act || sale.id.startsWith("new-") ? (
         <span style={{ width: 32 }} />
       ) : (
         <button
           aria-label={`Remove ${sale.name}`}
           className="icon x"
-          onClick={() => act(() => removeSale(sale.id))}
+          onClick={() =>
+            act(
+              () => removeSale(sale.id),
+              (data) => ({ ...data, sales: data.sales.filter((item) => item.id !== sale.id) })
+            )
+          }
           style={{ marginRight: -12 }}
           type="button"
         >
@@ -441,8 +446,21 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
           </div>
           <button
             aria-pressed={resting}
-            disabled={busy}
-            onClick={() => act(toggleBreak)}
+            onClick={() =>
+              act(toggleBreak, (current) => ({
+                ...current,
+                shifts: current.shifts.map((item) => {
+                  if (item.id !== shift.id) return item;
+                  const at = Date.now();
+                  return {
+                    ...item,
+                    breaks: onBreak(item)
+                      ? item.breaks.map((b) => (b.e ? b : { ...b, e: at }))
+                      : [...item.breaks, { s: at, e: null }]
+                  };
+                })
+              }))
+            }
             style={{
               flexDirection: "column",
               gap: 6,
@@ -525,9 +543,29 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
               </button>
               <button
                 className="pri"
-                disabled={busy}
-                onClick={async () => {
-                  if (await act(() => addSale(product.id, qty))) setQty(1);
+                onClick={() => {
+                  const amount = qty;
+                  setQty(1);
+                  void act(
+                    () => addSale(product.id, amount),
+                    (current) => ({
+                      ...current,
+                      sales: [
+                        ...current.sales,
+                        {
+                          date: current.today,
+                          id: `new-${crypto.randomUUID()}`,
+                          name: product.name,
+                          price: product.price,
+                          qty: amount,
+                          rate: product.rate,
+                          shiftId: shift.id,
+                          status: "pending",
+                          time: Date.now()
+                        }
+                      ]
+                    })
+                  );
                 }}
                 style={{ flex: "1 1 0", marginLeft: 6, height: 48 }}
                 type="button"

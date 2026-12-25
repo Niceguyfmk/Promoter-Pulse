@@ -20,7 +20,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
 
-  if (request.method !== "GET") {
+  // Data requests are never saved on the phone.
+  if (request.method !== "GET" || new URL(request.url).pathname.startsWith("/api/")) {
     return;
   }
 

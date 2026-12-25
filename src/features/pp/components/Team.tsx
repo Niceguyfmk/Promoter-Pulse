@@ -1,11 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { dayLabel, hm, money, monthLabel, plain, span, stats, totals } from "../lib";
-import { loadTeamMonth, verifySales } from "../server/actions";
+import { verifySales } from "../server/actions";
 import type { Person, Shift } from "../types";
-import { Head, NoteLines, type ScreenProps, Tile } from "./shared";
+import {
+  type Change,
+  Head,
+  markSales,
+  NoteLines,
+  type ScreenProps,
+  type TeamProps,
+  Tile
+} from "./shared";
 
 /** This month and the five before it, as YYYY-MM. */
 function months(today: string) {
@@ -13,23 +21,6 @@ function months(today: string) {
   return Array.from({ length: 6 }, (_, back) =>
     new Date(Date.UTC(year, month - 1 - back, 1)).toISOString().slice(0, 7)
   );
-}
-
-function useTeam(month: string, toast: ScreenProps["toast"]) {
-  const [loaded, setLoaded] = useState<{ month: string; team: Person[] } | null>(null);
-
-  const load = useCallback(async () => {
-    const result = await loadTeamMonth(month).catch(() => null);
-    if (result?.data) setLoaded({ month, team: result.data });
-    else toast(result?.error ?? "Could not load the team. Check your connection.");
-  }, [month, toast]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the request
-    void load();
-  }, [load]);
-
-  return { team: loaded?.month === month ? loaded.team : null, reload: load };
 }
 
 function MonthSelect({
@@ -65,27 +56,11 @@ function badge(person: Person, shift: Shift) {
   return { label: "Verified", bg: "var(--green)", color: "#fff" };
 }
 
-function ReportDetail({
-  act,
-  onVerified,
-  person,
-  shift
-}: {
-  act: ScreenProps["act"];
-  onVerified: () => Promise<void>;
-  person: Person;
-  shift: Shift;
-}) {
+function ReportDetail({ change, person, shift }: { change: Change; person: Person; shift: Shift }) {
   const sales = person.sales.filter((sale) => sale.shiftId === shift.id);
   const notes = person.notes.filter((note) => note.shiftId === shift.id);
-
-  async function verify(id: string, status: "pending" | "verified" | "rejected") {
-    const ok = await act(async () => {
-      const result = await verifySales([id], status);
-      return result.error === null ? { data: result.data.app, error: null } : result;
-    });
-    if (ok) await onVerified();
-  }
+  const verify = (id: string, status: "pending" | "verified" | "rejected") =>
+    change(() => verifySales([id], status), { team: markSales([id], status) });
 
   return (
     <div className="t stack">
@@ -123,15 +98,7 @@ function ReportDetail({
   );
 }
 
-export function TeamReports({
-  act,
-  onVerified,
-  team
-}: {
-  act: ScreenProps["act"];
-  onVerified: () => Promise<void>;
-  team: Person[];
-}) {
+export function TeamReports({ change, team }: { change: Change; team: Person[] }) {
   const [who, setWho] = useState("");
   const [store, setStore] = useState("");
   const [date, setDate] = useState("");
@@ -209,7 +176,7 @@ export function TeamReports({
               </span>
             </button>
             {open === shift.id ? (
-              <ReportDetail act={act} onVerified={onVerified} person={person} shift={shift} />
+              <ReportDetail change={change} person={person} shift={shift} />
             ) : null}
           </div>
         );
@@ -341,10 +308,18 @@ export function TeamPay({
   );
 }
 
-export function ManagerScreen({ view, ...props }: ScreenProps & { view: "history" | "earnings" }) {
-  const { act, data, toast } = props;
+export function ManagerScreen({
+  view,
+  ...props
+}: ScreenProps & TeamProps & { view: "history" | "earnings" }) {
+  const { change, data, loadTeam, teams, toast } = props;
   const [month, setMonth] = useState(() => data.today.slice(0, 7));
-  const { team, reload } = useTeam(month, toast);
+  const team = teams[month]?.team;
+
+  // What is already loaded shows at once, and is refreshed behind it.
+  useEffect(() => {
+    void loadTeam(month);
+  }, [loadTeam, month]);
 
   return (
     <>
@@ -353,10 +328,10 @@ export function ManagerScreen({ view, ...props }: ScreenProps & { view: "history
         <div className="t">
           <MonthSelect month={month} onChange={setMonth} today={data.today} />
         </div>
-        {team === null ? (
+        {!team ? (
           <div className="t sub14">Loading team data.</div>
         ) : view === "history" ? (
-          <TeamReports act={act} key={month} onVerified={reload} team={team} />
+          <TeamReports change={change} key={month} team={team} />
         ) : (
           <TeamPay gate={data.gate} month={month} team={team} toast={toast} />
         )}

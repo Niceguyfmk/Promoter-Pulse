@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { parseGoogleMapsCoordinates } from "@/features/places/lib/google-maps-coordinates";
 
@@ -19,47 +19,42 @@ import {
   applyImport,
   deleteProduct,
   deleteStore,
-  loadManage,
   saveAssignment,
   saveProduct,
   saveStore,
   setGate,
   verifySales
 } from "../server/actions";
-import type { AppData, Person, Product, Result, Store } from "../types";
+import type { AppData, Person, Product, Store } from "../types";
 import { downloadTemplate, type Preview, readImport } from "./excel";
-import { Head, type ScreenProps, Tile } from "./shared";
+import { type Change, Head, markSales, type ScreenProps, type TeamProps, Tile } from "./shared";
 
-type Managed = Result<{ app: AppData; team: Person[] }>;
-type Change = (work: () => Promise<Managed>, done?: string) => Promise<boolean>;
-
-export function Manage(props: ScreenProps) {
-  const { act, busy, data, toast } = props;
+export function Manage(props: ScreenProps & TeamProps) {
+  const { busy, change, data, loadTeam, teams, toast } = props;
   const [tab, setTab] = useState<"team" | "verify" | "setup">("team");
-  const [team, setTeam] = useState<Person[] | null>(null);
-
-  const change = useCallback<Change>(
-    (work, done) =>
-      act(async () => {
-        const result = await work();
-        if (result.error !== null) return result;
-        setTeam(result.data.team);
-        if (done) toast(done);
-        return { data: result.data.app, error: null };
-      }),
-    [act, toast]
-  );
+  const [refreshing, setRefreshing] = useState(false);
+  const month = data.today.slice(0, 7);
+  const team = teams[month]?.team;
 
   useEffect(() => {
-    void change(loadManage);
-  }, [change]);
+    void loadTeam(month);
+  }, [loadTeam, month]);
 
   return (
     <>
       <Head
         right={
-          <button className="out" disabled={busy} onClick={() => change(loadManage)} type="button">
-            {busy ? "Loading" : "Refresh"}
+          <button
+            className="out"
+            disabled={busy || refreshing}
+            onClick={async () => {
+              setRefreshing(true);
+              await loadTeam(month, true);
+              setRefreshing(false);
+            }}
+            type="button"
+          >
+            {refreshing ? "Loading" : "Refresh"}
           </button>
         }
         sub={monthLabel(data.today)}
@@ -85,7 +80,7 @@ export function Manage(props: ScreenProps) {
             </button>
           ))}
         </div>
-        {team === null ? (
+        {!team ? (
           <div className="t sub14">Loading team data.</div>
         ) : tab === "setup" ? (
           <Setup change={change} data={data} team={team} toast={toast} />
@@ -169,16 +164,18 @@ function Member({ change, data, person }: { change: Change; data: AppData; perso
         onSubmit={(event) => {
           event.preventDefault();
           const form = read(event.currentTarget);
-          void change(
-            () =>
-              saveAssignment(person.id, form.all("store"), {
-                shiftStart: form.text("shiftStart"),
-                shiftEnd: form.text("shiftEnd"),
-                dailyTarget: form.number("dailyTarget"),
-                monthlyTarget: form.number("monthlyTarget")
-              }),
-            "Saved."
-          );
+          const storeIds = form.all("store");
+          const target = {
+            shiftStart: form.text("shiftStart"),
+            shiftEnd: form.text("shiftEnd"),
+            dailyTarget: form.number("dailyTarget"),
+            monthlyTarget: form.number("monthlyTarget")
+          };
+          void change(() => saveAssignment(person.id, storeIds, target), {
+            done: "Saved.",
+            team: (team) =>
+              team.map((item) => (item.id === person.id ? { ...item, storeIds, target } : item))
+          });
         }}
       >
         <fieldset style={{ gridColumn: "1 / -1", border: 0, padding: 0, margin: 0 }}>
@@ -264,7 +261,11 @@ function Verify({ change, team }: { change: Change; team: Person[] }) {
                 {pending.length ? (
                   <button
                     className="out"
-                    onClick={() => change(() => verifySales(pending, "verified"))}
+                    onClick={() =>
+                      change(() => verifySales(pending, "verified"), {
+                        team: markSales(pending, "verified")
+                      })
+                    }
                     type="button"
                   >
                     Verify all {pending.length}
@@ -286,11 +287,12 @@ function Verify({ change, team }: { change: Change; team: Person[] }) {
                         sale.status !== status ? "out" : status === "verified" ? "pri" : "out red"
                       }
                       key={status}
-                      onClick={() =>
-                        change(() =>
-                          verifySales([sale.id], sale.status === status ? "pending" : status)
-                        )
-                      }
+                      onClick={() => {
+                        const next = sale.status === status ? "pending" : status;
+                        void change(() => verifySales([sale.id], next), {
+                          team: markSales([sale.id], next)
+                        });
+                      }}
                       type="button"
                     >
                       {status === "verified" ? "Verify" : "Reject"}
@@ -355,21 +357,29 @@ function StoreForm({
           toast("Location not understood. Paste a Google Maps link or coordinates.");
           return;
         }
-        const ok = await change(
-          () =>
-            saveStore({
-              id: store?.id ?? null,
-              name: form.text("name"),
-              address: form.text("address"),
-              latitude: point?.latitude ?? null,
-              longitude: point?.longitude ?? null,
-              radius: form.number("radius"),
-              revenueTarget: form.number("revenueTarget"),
-              revenueToDate: form.number("revenueToDate"),
-              bonus: form.number("bonus")
-            }),
-          "Saved."
-        );
+        const input = {
+          id: store?.id ?? null,
+          name: form.text("name"),
+          address: form.text("address"),
+          latitude: point?.latitude ?? null,
+          longitude: point?.longitude ?? null,
+          radius: form.number("radius"),
+          revenueTarget: form.number("revenueTarget"),
+          revenueToDate: form.number("revenueToDate"),
+          bonus: form.number("bonus")
+        };
+        const ok = await change(() => saveStore(input), {
+          done: "Saved.",
+          // An existing store updates at once. A new one waits for its id.
+          data: store
+            ? (data) => ({
+                ...data,
+                stores: data.stores.map((item) =>
+                  item.id === store.id ? { ...input, id: store.id } : item
+                )
+              })
+            : undefined
+        });
         if (ok) done();
       }}
     >
@@ -414,7 +424,15 @@ function StoreForm({
       <button className="pri" type="submit">
         Save
       </button>
-      {store ? <DeleteButton onConfirm={() => change(() => deleteStore(store.id))} /> : null}
+      {store ? (
+        <DeleteButton
+          onConfirm={() =>
+            change(() => deleteStore(store.id), {
+              data: (data) => ({ ...data, stores: data.stores.filter((s) => s.id !== store.id) })
+            })
+          }
+        />
+      ) : null}
     </form>
   );
 }
@@ -434,16 +452,23 @@ function ProductForm({
       onSubmit={async (event) => {
         event.preventDefault();
         const form = read(event.currentTarget);
-        const ok = await change(
-          () =>
-            saveProduct({
-              id: product?.id ?? null,
-              name: form.text("name"),
-              price: form.number("price"),
-              rate: form.number("rate")
-            }),
-          "Saved."
-        );
+        const input = {
+          id: product?.id ?? null,
+          name: form.text("name"),
+          price: form.number("price"),
+          rate: form.number("rate")
+        };
+        const ok = await change(() => saveProduct(input), {
+          done: "Saved.",
+          data: product
+            ? (data) => ({
+                ...data,
+                products: data.products.map((item) =>
+                  item.id === product.id ? { ...input, id: product.id } : item
+                )
+              })
+            : undefined
+        });
         if (ok) done();
       }}
     >
@@ -467,7 +492,18 @@ function ProductForm({
       <button className="pri" type="submit">
         Save
       </button>
-      {product ? <DeleteButton onConfirm={() => change(() => deleteProduct(product.id))} /> : null}
+      {product ? (
+        <DeleteButton
+          onConfirm={() =>
+            change(() => deleteProduct(product.id), {
+              data: (data) => ({
+                ...data,
+                products: data.products.filter((p) => p.id !== product.id)
+              })
+            })
+          }
+        />
+      ) : null}
     </form>
   );
 }
@@ -567,7 +603,7 @@ function Setup({
               <button
                 className="pri"
                 onClick={async () => {
-                  if (await change(() => applyImport(preview.plan), "Import applied."))
+                  if (await change(() => applyImport(preview.plan), { done: "Import applied." }))
                     setPreview(null);
                 }}
                 type="button"
@@ -585,7 +621,10 @@ function Setup({
           checked={data.gate}
           onChange={(event) => {
             const on = event.target.checked;
-            void change(() => setGate(on), "Saved.");
+            void change(() => setGate(on), {
+              data: (current) => ({ ...current, gate: on }),
+              done: "Saved."
+            });
           }}
           type="checkbox"
         />
