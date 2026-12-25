@@ -17,3 +17,12 @@ export const promoterPulseTheme = {
     "--sjs-general-backcolor-dim-dark": "#f3ecdf"
   }
 };
+
+export const promoterShiftFormTheme = {
+  ...promoterPulseTheme,
+  cssVariables: {
+    ...promoterPulseTheme.cssVariables,
+    "--sjs-primary-backcolor": "#0b7a4b",
+    "--sjs-primary-backcolor-dark": "#14523a"
+  }
+};

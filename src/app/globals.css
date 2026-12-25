@@ -22,6 +22,19 @@
   --color-danger-tint: #fbe9e9;
   --color-info: #3060b0;
   --color-info-tint: #e7eefb;
+
+  /* Promoter screens */
+  --color-pp-ground: #d5dcd8;
+  --color-pp-ink: #12201b;
+  --color-pp-deep: #0e3b2a;
+  --color-pp-green: #0b7a4b;
+  --color-pp-mid: #14523a;
+  --color-pp-amber: #f2c46d;
+  --color-pp-grey: #e9edeb;
+  --color-pp-muted: #55635d;
+  --color-pp-soft: #b7d4c6;
+  --color-pp-red: #b3261e;
+  --color-pp-off: #b9c3be;
 }
 
 :root {
@@ -50,10 +63,11 @@ body {
     sans-serif;
 }
 
-button,
-input,
-textarea,
-select {
+/* Unlayered, so this beats Tailwind's text utilities. Promoter screens opt out. */
+button:where(:not(.promo *)),
+input:where(:not(.promo *)),
+textarea:where(:not(.promo *)),
+select:where(:not(.promo *)) {
   font: inherit;
 }
 
@@ -110,4 +124,9 @@ select {
   background-position: right 24px center;
   background-repeat: no-repeat;
   padding-right: 56px;
+}
+
+/* The route loader and indicators sit outside the promoter shell. */
+body:has(.promo) .route-progress {
+  background: var(--color-pp-green);
 }

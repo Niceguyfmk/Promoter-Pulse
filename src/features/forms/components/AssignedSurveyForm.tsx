@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Model } from "survey-core";
 import { Survey } from "survey-react-ui";
 import "survey-core/survey-core.css";
-import { promoterPulseTheme } from "../lib/theme";
+import { promoterShiftFormTheme } from "../lib/theme";
 
 import type { Json } from "@/shared/supabase/database.types";
 import { normalizeSurveyAnswers } from "../lib/survey-schema";
@@ -54,7 +54,7 @@ export function AssignedSurveyForm({
     }
 
     const nextModel = new Model(selectedForm.schema_json);
-    nextModel.applyTheme(promoterPulseTheme);
+    nextModel.applyTheme(promoterShiftFormTheme);
     hidePickedChoices(nextModel);
     nextModel.showCompletedPage = false;
     nextModel.completeText = "Save form";
@@ -142,7 +142,7 @@ export function AssignedSurveyForm({
       <label className="block">
         <span className="text-sm font-bold text-text">Assigned form</span>
         <select
-          className="mt-3 h-11 w-full rounded-lg border border-border px-3 text-sm outline-none focus:border-garnet focus:ring-1 focus:ring-garnet"
+          className="mt-3 h-11 w-full rounded-lg border border-border px-3 text-sm outline-none focus:border-pp-green focus:ring-1 focus:ring-pp-green"
           onChange={(event) => setSelectedFormId(event.target.value)}
           value={effectiveSelectedFormId}
         >

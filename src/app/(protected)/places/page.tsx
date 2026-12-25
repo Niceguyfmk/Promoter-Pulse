@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { createAttendanceService } from "@/features/attendance/server/attendance-service";
@@ -15,7 +16,10 @@ async function updatePlaceActiveStatusFromPage(formData: FormData) {
 export default async function PlacesPage() {
   const session = await createAuthService().requireSession();
   const canManagePlaces = session.roles.some((r) => r === "admin" || r === "manager");
-  const isPromoter = session.roles.includes("promoter") && !canManagePlaces;
+  // Promoters pick a store and check in from Today.
+  if (session.roles.includes("promoter") && !canManagePlaces) {
+    redirect("/activities");
+  }
 
   return (
     <main className="space-y-6 lg:space-y-8">
@@ -140,34 +144,21 @@ export default async function PlacesPage() {
         )}
       </section>
 
-      <Suspense fallback={<StoresGridSkeleton isPromoter={isPromoter} />}>
-        <StoresGrid canManagePlaces={canManagePlaces} isPromoter={isPromoter} />
+      <Suspense fallback={<StoresGridSkeleton />}>
+        <StoresGrid canManagePlaces={canManagePlaces} />
       </Suspense>
     </main>
   );
 }
 
-async function StoresGrid({
-  canManagePlaces,
-  isPromoter
-}: {
-  canManagePlaces: boolean;
-  isPromoter: boolean;
-}) {
+async function StoresGrid({ canManagePlaces }: { canManagePlaces: boolean }) {
   const stores = await createAttendanceService().getStores();
 
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-text">
-            {isPromoter ? "Assigned places" : "Retail Locations"}
-          </h2>
-          {isPromoter ? (
-            <p className="mt-1 text-sm text-text-2">
-              Use GPS check-in when you are at the assigned store.
-            </p>
-          ) : null}
+          <h2 className="text-2xl font-semibold tracking-tight text-text">Retail Locations</h2>
         </div>
         <span className="rounded-full border border-border bg-card px-3 py-1 text-sm font-medium text-text-2">
           {stores.length} stores
@@ -200,13 +191,12 @@ async function StoresGrid({
   );
 }
 
-function StoresGridSkeleton({ isPromoter }: { isPromoter: boolean }) {
+function StoresGridSkeleton() {
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="animate-pulse space-y-2">
           <div className="h-7 w-40 rounded bg-slate-200" />
-          {isPromoter ? <div className="h-4 w-64 rounded bg-slate-200" /> : null}
         </div>
         <div className="h-7 w-20 animate-pulse rounded-full bg-slate-200" />
       </div>

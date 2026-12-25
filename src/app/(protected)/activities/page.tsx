@@ -3,7 +3,7 @@ import {
   type ActivitySummaryPeriod,
   type CoverageStore
 } from "@/features/attendance/server/attendance-service";
-import { StartWorkdayCard } from "@/features/attendance/components/StartWorkdayCard";
+import { PromoterToday } from "@/features/promoter/server/promoter-pages";
 import { createAuthService } from "@/features/auth/server/app-auth-service";
 import { ActivityPeriodDropdown } from "./ActivityPeriodDropdown";
 
@@ -17,30 +17,15 @@ export default async function ActivitiesPage({
   const isPromoter =
     session.roles.includes("promoter") &&
     !session.roles.some((role) => role === "admin" || role === "manager");
+  if (isPromoter) {
+    return <PromoterToday session={session} />;
+  }
+
   const attendanceService = createAttendanceService();
   const [todaySummary, coverageStores] = await Promise.all([
     attendanceService.getTodayActivitySummary(period),
     attendanceService.getCoverageStores()
   ]);
-  const activeWorkflow = isPromoter ? await attendanceService.getActiveWorkflowVisit() : null;
-
-  if (isPromoter) {
-    return (
-      <main className="space-y-6 lg:space-y-8">
-        <StartWorkdayCard activeWorkflow={activeWorkflow} />
-
-        <PeriodFilter currentPeriod={period} />
-
-        <section className="grid grid-cols-2 gap-2 sm:gap-4">
-          <MetricCard label="In progress" tone="warning" value={todaySummary.activeReps} />
-          <MetricCard label="Completed" tone="success" value={todaySummary.completed} />
-        </section>
-
-        {/* Reserves space so the fixed StartWorkdayCard doesn't cover the content on mobile. */}
-        <div className="h-24 lg:hidden" aria-hidden="true" />
-      </main>
-    );
-  }
 
   return (
     <main className="space-y-6 lg:space-y-8">
@@ -103,35 +88,8 @@ export default async function ActivitiesPage({
   );
 }
 
-const periodLabels: Record<ActivitySummaryPeriod, string> = {
-  day: "Today",
-  week: "This week",
-  month: "This month"
-};
-
 function parsePeriod(value: string | undefined): ActivitySummaryPeriod {
   return value === "week" || value === "month" ? value : "day";
-}
-
-function PeriodFilter({ currentPeriod }: { currentPeriod: ActivitySummaryPeriod }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {(["day", "week", "month"] as const).map((period) => (
-        <a
-          className={[
-            "inline-flex h-10 items-center rounded-lg px-4 text-sm font-bold transition",
-            currentPeriod === period
-              ? "bg-ink text-white"
-              : "border border-border bg-card text-text-2 hover:bg-surface"
-          ].join(" ")}
-          href={`/activities?period=${period}`}
-          key={period}
-        >
-          {periodLabels[period]}
-        </a>
-      ))}
-    </div>
-  );
 }
 
 function CoverageMap({ stores }: { stores: CoverageStore[] }) {
