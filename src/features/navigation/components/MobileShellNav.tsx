@@ -11,8 +11,6 @@ type MobileShellNavProps = {
   userName: string;
   userEmail: string;
   roleLabel: string;
-  isAdmin: boolean;
-  isManager: boolean;
 };
 
 type PrimaryItem = {
@@ -23,8 +21,8 @@ type PrimaryItem = {
 
 const primaryItems: PrimaryItem[] = [
   {
-    label: "Activities",
-    href: "/activities",
+    label: "App",
+    href: "/",
     icon: (
       <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -37,8 +35,8 @@ const primaryItems: PrimaryItem[] = [
     )
   },
   {
-    label: "Places",
-    href: "/places",
+    label: "Users",
+    href: "/users",
     icon: (
       <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -56,17 +54,10 @@ function matchesPath(pathname: string, href: Route) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function MobileShellNav({
-  userName,
-  userEmail,
-  roleLabel,
-  isAdmin,
-  isManager
-}: MobileShellNavProps) {
+export function MobileShellNav({ userName, userEmail, roleLabel }: MobileShellNavProps) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const initials = getInitials(userName, userEmail);
-  const canManageTemplates = isAdmin || isManager;
 
   return (
     <>
@@ -97,33 +88,11 @@ export function MobileShellNav({
           </div>
 
           <div className="grid gap-2 p-3">
-            <MenuLink href="/reports" label="Reports" onClick={() => setMenuOpen(false)} />
-            {canManageTemplates ? (
-              <MenuLink
-                href={"/templates/forms" as Route}
-                label="Templates"
-                onClick={() => setMenuOpen(false)}
-              />
-            ) : null}
-            {isAdmin ? (
-              <MenuLink
-                href={"/companies" as Route}
-                label="Companies"
-                onClick={() => setMenuOpen(false)}
-              />
-            ) : null}
-            {isAdmin ? (
-              <MenuLink href={"/users" as Route} label="Users" onClick={() => setMenuOpen(false)} />
-            ) : null}
-            <button
-              className="flex min-h-12 items-center justify-between rounded-xl px-4 text-left text-sm font-semibold text-text transition hover:bg-surface"
-              type="button"
-            >
-              <span>Profile settings</span>
-              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-text-2">
-                Soon
-              </span>
-            </button>
+            <MenuLink
+              href={"/companies" as Route}
+              label="Companies"
+              onClick={() => setMenuOpen(false)}
+            />
             <form action={signOut}>
               <FormSubmitButton
                 className="mt-1 flex min-h-12 w-full items-center justify-center rounded-xl bg-ink px-4 text-sm font-semibold text-white"

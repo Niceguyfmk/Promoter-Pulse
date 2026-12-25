@@ -21,7 +21,7 @@ export default async function CompaniesPage() {
   const session = await createAuthService().requireSession();
 
   if (!session.roles.includes("admin")) {
-    redirect("/activities");
+    redirect("/");
   }
 
   const admin = createSupabaseAdminClient();

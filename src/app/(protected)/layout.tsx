@@ -5,9 +5,8 @@ import { createAuthService } from "@/features/auth/server/app-auth-service";
 import { signOut } from "@/features/auth/server/auth-actions";
 import { MobileShellNav } from "@/features/navigation/components/MobileShellNav";
 import { MobilePageHeader } from "@/features/navigation/components/MobilePageHeader";
-import { adminNav, managerNav, ShellNav } from "@/features/navigation/components/ShellNav";
+import { adminNav, ShellNav } from "@/features/navigation/components/ShellNav";
 import { SentryLogo } from "@/features/navigation/components/SentryLogo";
-import { PromoterShell } from "@/features/promoter/components/PromoterShell";
 import { FormSubmitButton } from "@/shared/loading";
 
 export default async function ProtectedLayout({ children }: { children: ReactNode }) {
@@ -19,16 +18,10 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
 
   const displayName = session.user.fullName || "Field Promoter";
   const isAdmin = session.roles.includes("admin");
-  const isManager = session.roles.includes("manager");
-  if (!isAdmin && !isManager) {
-    return (
-      <PromoterShell email={session.user.email} name={displayName}>
-        {children}
-      </PromoterShell>
-    );
+  // Only the account pages use this layout.
+  if (!isAdmin) {
+    redirect("/");
   }
-
-  const navItems = isAdmin ? adminNav : managerNav;
 
   return (
     <div className="min-h-dvh bg-surface text-text">
@@ -42,7 +35,7 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
             </div>
           </div>
 
-          <ShellNav items={navItems} />
+          <ShellNav items={adminNav} />
 
           <div className="mt-auto rounded-2xl border border-border bg-surface p-5">
             <p className="text-sm font-semibold text-text">Need support?</p>
@@ -111,8 +104,6 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
         </div>
       </div>
       <MobileShellNav
-        isAdmin={isAdmin}
-        isManager={isManager}
         roleLabel={session.roles[0] || "Promoter"}
         userEmail={session.user.email}
         userName={displayName}

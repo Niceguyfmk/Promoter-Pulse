@@ -18,6 +18,12 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "12mb"
     }
   },
+  // Old screen addresses, still in bookmarks and installed apps.
+  async redirects() {
+    return ["/activities", "/places/:path*", "/reports/:path*", "/templates/:path*"].map(
+      (source) => ({ source, destination: "/", permanent: false })
+    );
+  },
   async headers() {
     return [
       {

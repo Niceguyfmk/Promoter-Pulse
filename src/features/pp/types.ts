@@ -1,0 +1,97 @@
+export type Store = {
+  address: string;
+  bonus: number;
+  id: string;
+  latitude: number | null;
+  longitude: number | null;
+  name: string;
+  radius: number;
+  revenueTarget: number;
+  revenueToDate: number;
+};
+
+export type Product = { id: string; name: string; price: number; rate: number };
+
+export type Target = {
+  dailyTarget: number;
+  monthlyTarget: number;
+  shiftEnd: string;
+  shiftStart: string;
+};
+
+export type Break = { e: number | null; s: number };
+
+export type Shift = {
+  auto: boolean;
+  autoReason: string;
+  breaks: Break[];
+  checkInAt: number;
+  checkOutAt: number | null;
+  date: string;
+  distance: number | null;
+  dsr: { submittedAt: number; text: string; units: number; value: number } | null;
+  id: string;
+  selfieUrl: string | null;
+  storeId: string;
+  storeName: string;
+};
+
+export type Sale = {
+  date: string;
+  id: string;
+  name: string;
+  price: number;
+  qty: number;
+  rate: number;
+  shiftId: string;
+  status: "pending" | "verified" | "rejected";
+  time: number;
+};
+
+export type VoiceNote = {
+  date: string;
+  id: string;
+  seconds: number;
+  shiftId: string;
+  time: number;
+  url: string;
+};
+
+export type AppData = {
+  canEdit: boolean;
+  consented: boolean;
+  gate: boolean;
+  isAdmin: boolean;
+  me: { email: string; id: string; name: string };
+  myStoreIds: string[];
+  notes: VoiceNote[];
+  products: Product[];
+  sales: Sale[];
+  shifts: Shift[];
+  stores: Store[];
+  target: Target;
+  today: string;
+};
+
+export type Person = {
+  email: string;
+  id: string;
+  name: string;
+  sales: Sale[];
+  /** Dates on which a DSR was sent. */
+  dsrDates: string[];
+  storeIds: string[];
+  target: Target;
+  todayShifts: Shift[];
+};
+
+export type StoreInput = Omit<Store, "id"> & { id: string | null };
+export type ProductInput = Omit<Product, "id"> & { id: string | null };
+
+export type ImportPlan = {
+  products: ProductInput[];
+  stores: StoreInput[];
+  team: Array<{ storeNames: string[]; target: Partial<Target>; userId: string }>;
+};
+
+export type Result<T = AppData> = { data: T; error: null } | { data: null; error: string };
