@@ -22,10 +22,10 @@
     "next": "^16.2.6",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
+    "read-excel-file": "^9.3.32",
     "server-only": "^0.0.1",
     "supabase": "^2.98.2",
-    "survey-core": "^2.5.25",
-    "survey-react-ui": "^2.5.25",
+    "write-excel-file": "^4.1.23",
     "zod": "^4.4.3"
   },
   "devDependencies": {

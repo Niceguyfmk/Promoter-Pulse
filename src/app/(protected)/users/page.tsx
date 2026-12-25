@@ -39,7 +39,7 @@ export default async function UsersPage() {
   const session = await createAuthService().requireSession();
 
   if (!session.roles.includes("admin")) {
-    redirect("/activities");
+    redirect("/");
   }
 
   return (

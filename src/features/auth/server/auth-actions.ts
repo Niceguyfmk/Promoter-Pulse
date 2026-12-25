@@ -121,7 +121,7 @@ export async function inviteUser(formData: FormData) {
         full_name: fullName,
         tenant_id: tenantId
       },
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/confirm?next=/activities`
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/confirm?next=/`
     });
 
     if (error) {

@@ -12,10 +12,10 @@ export type NavItem = {
   icon: ReactNode;
 };
 
-export const primaryNav: NavItem[] = [
+export const adminNav: NavItem[] = [
   {
-    label: "Activities",
-    href: "/activities",
+    label: "App",
+    href: "/",
     icon: (
       <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
@@ -27,53 +27,6 @@ export const primaryNav: NavItem[] = [
         <path d="M9 12h6M9 16h4" strokeLinecap="round" strokeWidth="1.8" />
       </svg>
     )
-  },
-  {
-    label: "Places",
-    href: "/places",
-    icon: (
-      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          d="M17.657 16.657L13.414 20.9a1.998 1.998 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 111.314 0z M15 11a3 3 0 1 1-6 0 3 3 0 016 0z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.8"
-        />
-      </svg>
-    )
-  },
-  {
-    label: "Reports",
-    href: "/reports",
-    icon: (
-      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          d="M7 18V9m5 9V6m5 12v-4M4 20h16"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.8"
-        />
-      </svg>
-    )
-  }
-];
-
-export const adminNav: NavItem[] = [
-  ...primaryNav,
-  {
-    label: "Templates",
-    href: "/templates",
-    icon: (
-      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          d="M7 7h10M7 12h7m-7 5h10M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.8"
-        />
-      </svg>
-    ),
-    children: [{ label: "Forms", href: "/templates/forms" as Route }]
   },
   {
     label: "Companies",
@@ -105,10 +58,6 @@ export const adminNav: NavItem[] = [
   }
 ];
 
-export const managerNav: NavItem[] = adminNav.filter(
-  (item) => item.label !== "Companies" && item.label !== "Users"
-);
-
 export function ShellNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
 
@@ -117,7 +66,8 @@ export function ShellNav({ items }: { items: NavItem[] }) {
       {items.map((item) => {
         const childActive =
           item.children?.some((child) => pathname.startsWith(child.href)) ?? false;
-        const active = pathname.startsWith(item.href) || childActive;
+        const active =
+          item.href === "/" ? pathname === "/" : pathname.startsWith(item.href) || childActive;
         const hasChildren = Boolean(item.children?.length);
 
         return (

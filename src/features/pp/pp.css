@@ -1,0 +1,393 @@
+/* Styles of the promoter app, taken from the approved design. Scoped under .pp. */
+.pp {
+  color-scheme: light;
+  --ground: #d5dcd8;
+  --ink: #12201b;
+  --deep: #0e3b2a;
+  --green: #0b7a4b;
+  --mid: #14523a;
+  --amber: #f2c46d;
+  --grey: #e9edeb;
+  --muted: #55635d;
+  --soft: #b7d4c6;
+  --red: #b3261e;
+  --hair: #e6eae8;
+  min-height: 100dvh;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.pp * {
+  box-sizing: border-box;
+}
+.pp .app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pp.wide .app {
+  max-width: 980px;
+}
+.pp main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pp h1,
+.pp h2,
+.pp h3,
+.pp p {
+  margin: 0;
+}
+.pp .t {
+  background: #fff;
+  padding: 14px 16px;
+}
+.pp .deep {
+  background: var(--deep);
+  color: #fff;
+}
+.pp .deep .sub,
+.pp .deep .lbl {
+  color: var(--soft);
+}
+.pp .ink {
+  background: var(--ink);
+  color: #fff;
+}
+.pp .amber {
+  background: var(--amber);
+  color: var(--ink);
+}
+.pp .amber .sub,
+.pp .amber .lbl {
+  color: var(--ink);
+}
+.pp .greenb {
+  background: var(--green);
+  color: #fff;
+}
+.pp .greenb .sub,
+.pp .greenb .lbl {
+  color: #fff;
+}
+.pp .greyb {
+  background: var(--grey);
+}
+.pp .col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pp .stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pp .g2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+.pp .g3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+.pp .g32 {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 2px;
+}
+.pp .side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px;
+  gap: 2px;
+}
+.pp .between {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.pp .mid {
+  align-items: center;
+}
+.pp .big {
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pp .h1 {
+  font-size: 22px;
+}
+.pp .n20 {
+  font-size: 20px;
+}
+.pp .n24 {
+  font-size: 24px;
+}
+.pp .n34 {
+  font-size: 34px;
+  line-height: 40px;
+}
+.pp .n40 {
+  font-size: 40px;
+  line-height: 1;
+}
+.pp .lbl {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+}
+.pp .sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+.pp .sub14 {
+  font-size: 14px;
+  color: var(--muted);
+}
+.pp .sec {
+  padding: 12px 16px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3d4a44;
+}
+.pp .note {
+  padding: 10px 16px;
+  font-size: 13px;
+  color: #3d4a44;
+}
+.pp button,
+.pp .btn {
+  font: inherit;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  padding: 0 14px;
+}
+.pp .pri {
+  background: var(--green);
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+}
+.pp .dk {
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+.pp .out {
+  background: #fff;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+.pp .red {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red);
+}
+.pp .off {
+  background: #b9c3be;
+  color: #3d4a44;
+}
+.pp .tall {
+  min-height: 96px;
+  justify-content: space-between;
+  padding: 0 16px;
+  font-size: 28px;
+  width: 100%;
+}
+.pp .wide60 {
+  min-height: 60px;
+  justify-content: space-between;
+  padding: 0 16px;
+  font-size: 17px;
+  font-weight: 700;
+  width: 100%;
+}
+.pp input,
+.pp select {
+  font: inherit;
+  height: 48px;
+  width: 100%;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  padding: 0 12px;
+  background: #fff;
+  color: var(--ink);
+}
+.pp input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  accent-color: var(--green);
+}
+.pp .line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  border-top: 1px solid var(--hair);
+}
+.pp .grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pp .r {
+  text-align: right;
+  white-space: nowrap;
+}
+.pp .icon {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--green);
+}
+.pp .icon.x {
+  color: var(--red);
+}
+.pp .bar {
+  display: flex;
+  height: 12px;
+  background: var(--grey);
+}
+.pp .bar i {
+  display: block;
+  background: var(--green);
+}
+.pp .bar i.p {
+  background: var(--amber);
+}
+.pp nav {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 2px;
+  background: var(--ground);
+  padding-top: 2px;
+}
+.pp nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 60px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pp nav a.on {
+  background: var(--green);
+  color: #fff;
+  font-weight: 700;
+}
+.pp .seg {
+  display: grid;
+  gap: 2px;
+}
+.pp .seg button {
+  height: 48px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.pp .seg button.on {
+  background: var(--ink);
+  color: #fff;
+}
+.pp .stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px;
+}
+.pp .msg {
+  background: var(--grey);
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pp .frm {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  align-items: end;
+}
+.pp .frm label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pp .frm input,
+.pp .frm select {
+  height: 44px;
+}
+.pp .thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  background: var(--grey);
+  flex-shrink: 0;
+}
+.pp .vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+.pp .toast {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 70px;
+  margin: 0 auto;
+  max-width: 440px;
+  background: var(--ink);
+  color: #fff;
+  padding: 14px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 30;
+}
+.pp .toast[hidden] {
+  display: none;
+}
+.pp a {
+  color: inherit;
+}
+.pp button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
