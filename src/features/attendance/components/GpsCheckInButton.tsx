@@ -84,9 +84,9 @@ export function GpsCheckInButton({ storeId, storeLocation }: Props) {
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-0.5">
       <button
-        className="h-12 w-full rounded-lg bg-garnet px-3 text-xs font-bold uppercase text-white transition hover:bg-garnet-dark disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex min-h-24 w-full items-center justify-center bg-pp-green px-4 text-[28px] font-bold text-white disabled:cursor-not-allowed disabled:bg-pp-off disabled:text-pp-ink"
         disabled={isLoading || !canVerifyLocation}
         onClick={handleCheckIn}
         type="button"
@@ -94,12 +94,10 @@ export function GpsCheckInButton({ storeId, storeLocation }: Props) {
         <ButtonLoader label="Check in" loading={isLoading} loadingLabel="Verifying GPS..." />
       </button>
       {message ? (
-        <p className="rounded-lg bg-warning-tint px-3 py-2 text-xs font-medium leading-5 text-warning">
-          {message}
-        </p>
+        <p className="bg-pp-amber px-4 py-2.5 text-sm font-semibold text-pp-ink">{message}</p>
       ) : null}
       {!canVerifyLocation ? (
-        <p className="rounded-lg bg-warning-tint px-3 py-2 text-xs font-medium leading-5 text-warning">
+        <p className="bg-pp-amber px-4 py-2.5 text-sm font-semibold text-pp-ink">
           Store location has not been configured yet.
         </p>
       ) : null}

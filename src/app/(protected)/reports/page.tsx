@@ -8,6 +8,7 @@ import {
   type VisitReportVoiceNoteItem,
   type VisitReportWithRelations
 } from "@/features/attendance/server/visit-report-service";
+import { PromoterHistory } from "@/features/promoter/server/promoter-pages";
 import {
   deleteReportsBeforeAction,
   deleteVisitReportAction,
@@ -237,10 +238,6 @@ function reportDurationMinutes(startedAt: string, checkedOutAt: string | null) {
   return Math.floor((end - start) / 60000);
 }
 
-function isReportActive(report: VisitReportWithRelations) {
-  return report.status === "draft" && !report.checked_out_at;
-}
-
 type ManagerCheckInStatus = {
   label: "GPS Verified" | "Remote" | "Missing Store GPS";
   meaning: "Valid" | "Exception" | "Setup issue";
@@ -280,20 +277,6 @@ function normalizeSortColumn(value: string | undefined): ReportSortColumn {
     case "promoter":
     case "duration":
     case "checkin":
-    case "status":
-      return value;
-    case "submitted":
-    default:
-      return "submitted";
-  }
-}
-
-function normalizePromoterSortColumn(
-  value: string | undefined
-): Extract<ReportSortColumn, "form" | "submitted" | "duration" | "status"> {
-  switch (value) {
-    case "form":
-    case "duration":
     case "status":
       return value;
     case "submitted":
@@ -376,50 +359,6 @@ function sortReports(
   });
 }
 
-function sortPromoterReports(
-  reports: VisitReportWithRelations[],
-  sortBy: Extract<ReportSortColumn, "form" | "submitted" | "duration" | "status">,
-  sortDirection: ReportSortDirection
-) {
-  const direction = sortDirection === "asc" ? 1 : -1;
-
-  return [...reports].sort((left, right) => {
-    let comparison = 0;
-
-    switch (sortBy) {
-      case "form":
-        comparison = (left.form_name || "Daily Check-in").localeCompare(
-          right.form_name || "Daily Check-in"
-        );
-        break;
-      case "duration":
-        comparison =
-          reportDurationMinutes(left.started_at, left.checked_out_at) -
-          reportDurationMinutes(right.started_at, right.checked_out_at);
-        break;
-      case "submitted":
-        comparison =
-          new Date(left.checked_out_at || left.started_at).getTime() -
-          new Date(right.checked_out_at || right.started_at).getTime();
-        break;
-      case "status":
-      default:
-        comparison = statusLabel(left.status).localeCompare(statusLabel(right.status));
-        break;
-    }
-
-    if (comparison !== 0) {
-      return comparison * direction;
-    }
-
-    return (
-      (new Date(left.checked_out_at || left.started_at).getTime() -
-        new Date(right.checked_out_at || right.started_at).getTime()) *
-      direction
-    );
-  });
-}
-
 function buildSortHref(
   filters: {
     formName?: string;
@@ -472,6 +411,7 @@ export default async function ReportsPage({
     tab?: string;
     salesPeriod?: string;
     salesDate?: string;
+    view?: string;
   }>;
 }) {
   const [session, filters] = await Promise.all([
@@ -516,45 +456,7 @@ export default async function ReportsPage({
 
   if (!canReview) {
     return (
-      <main className="space-y-6 lg:space-y-8">
-        <ReportsTabs activeTab="reports" />
-
-        <form className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm md:grid-cols-[minmax(180px,1fr)_180px_180px_auto]">
-          <input
-            className="h-11 rounded-xl border border-border px-3 text-sm outline-none focus:border-garnet focus:ring-1 focus:ring-garnet"
-            defaultValue={filters.formName || ""}
-            name="formName"
-            placeholder="Filter by form name"
-          />
-          <input
-            className="h-11 rounded-xl border border-border px-3 text-sm outline-none focus:border-garnet focus:ring-1 focus:ring-garnet"
-            defaultValue={filters.submittedDate || ""}
-            name="submittedDate"
-            type="date"
-          />
-          <select
-            className="h-11 rounded-xl border border-border px-3 text-sm outline-none focus:border-garnet focus:ring-1 focus:ring-garnet"
-            defaultValue={filters.status || "all"}
-            name="status"
-          >
-            <option value="all">All statuses</option>
-            <option value="under-review">Under review</option>
-            <option value="accepted">Accepted</option>
-            <option value="rejected">Rejected</option>
-          </select>
-          <FormSubmitButton
-            className="h-11 rounded-xl bg-ink px-5 text-sm font-bold text-white"
-            loadingLabel="Filtering..."
-            type="submit"
-          >
-            Filter
-          </FormSubmitButton>
-        </form>
-
-        <Suspense fallback={<ReportsTableSkeleton columns={6} />}>
-          <PromoterReportsSection filters={filters} />
-        </Suspense>
-      </main>
+      <PromoterHistory filters={filters} view={filters.view === "notes" ? "notes" : "visits"} />
     );
   }
 
@@ -624,118 +526,6 @@ export default async function ReportsPage({
         <ManagerReportsSection filters={filters} />
       </Suspense>
     </main>
-  );
-}
-
-async function PromoterReportsSection({
-  filters
-}: {
-  filters: {
-    formName?: string;
-    submittedDate?: string;
-    status?: string;
-    sortBy?: string;
-    sortDir?: string;
-  };
-}) {
-  const reports = await createVisitReportService().listPromoterReports({
-    formName: filters.formName?.trim(),
-    submittedDate: filters.submittedDate,
-    status:
-      filters.status === "under-review" ||
-      filters.status === "accepted" ||
-      filters.status === "rejected"
-        ? filters.status
-        : "all"
-  });
-  const sortedReports = sortPromoterReports(
-    reports,
-    normalizePromoterSortColumn(filters.sortBy),
-    normalizeSortDirection(filters.sortDir)
-  );
-
-  return (
-    <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium text-text-2">Promoter reports</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-text sm:text-4xl lg:text-5xl">
-            Reports
-          </h1>
-        </div>
-        <span className="self-start rounded-full bg-card px-3 py-1 text-sm font-medium text-text-2 shadow-sm sm:self-auto">
-          {reports.length} reports
-        </span>
-      </div>
-
-      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="min-w-[44rem] w-full divide-y divide-border text-sm">
-            <thead className="bg-surface text-left text-xs font-bold uppercase tracking-[0.16em] text-text-2">
-              <tr>
-                <SortableHeader column="form" filters={filters} label="Form" />
-                <SortableHeader column="submitted" filters={filters} label="Date submitted" />
-                <SortableHeader column="duration" filters={filters} label="Hours logged" />
-                <th className="px-3 py-3 sm:px-5 sm:py-4">Active</th>
-                <SortableHeader column="status" filters={filters} label="Status" />
-                <th className="px-3 py-3 sm:px-5 sm:py-4 text-right">Edit</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {sortedReports.length > 0 ? (
-                sortedReports.map((report) => (
-                  <tr key={report.id}>
-                    <td className="px-3 py-3 sm:px-5 sm:py-4 font-semibold text-text">
-                      {report.form_name || "Daily Check-in"}
-                    </td>
-                    <td className="px-3 py-3 sm:px-5 sm:py-4 text-text-2">
-                      {formatDate(report.checked_out_at)}
-                    </td>
-                    <td className="px-3 py-3 sm:px-5 sm:py-4 font-medium text-text">
-                      {formatLoggedHours(report.started_at, report.checked_out_at)}
-                    </td>
-                    <td className="px-3 py-3 sm:px-5 sm:py-4">
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${
-                          isReportActive(report)
-                            ? "bg-success-tint text-success"
-                            : "bg-surface text-text-2"
-                        }`}
-                      >
-                        {isReportActive(report) ? "Active" : "Closed"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 sm:px-5 sm:py-4">
-                      <StatusPill status={report.status} />
-                    </td>
-                    <td className="px-3 py-3 sm:px-5 sm:py-4 text-right">
-                      {report.status === "rejected" ? (
-                        <Link
-                          className="inline-flex h-10 items-center rounded-lg bg-garnet px-4 text-sm font-bold text-white transition hover:bg-garnet-dark"
-                          href={`/places/${report.store_id}?reportId=${report.id}` as Route}
-                        >
-                          Edit
-                        </Link>
-                      ) : (
-                        <span className="inline-flex h-10 items-center rounded-xl bg-surface px-4 text-sm font-bold text-text-2">
-                          Locked
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td className="px-5 py-12 text-center text-text-2" colSpan={6}>
-                    No reports match the selected filters.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </>
   );
 }
 

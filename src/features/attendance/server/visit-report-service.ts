@@ -946,6 +946,53 @@ export class VisitReportService {
     return (data ?? []) as unknown as VisitReportWithRelations[];
   }
 
+  // The signed-in promoter's voice notes, newest first, from their latest 50 visits.
+  async listPromoterVoiceNotes() {
+    const session = await this.authService.requireSession();
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("visit_reports")
+      .select("voice_note_items, retail_stores!visit_reports_store_id_fkey(name)")
+      .eq("tenant_id", session.user.tenantId)
+      .eq("promoter_user_id", session.user.id)
+      .is("deleted_at", null)
+      .order("started_at", { ascending: false })
+      .limit(50);
+
+    if (error) {
+      console.error("[VisitReportService] Failed to load voice notes:", error);
+      throw visitReportStoreError(error);
+    }
+
+    const rows = (data ?? []) as unknown as Array<{
+      voice_note_items: Json;
+      retail_stores: { name: string } | null;
+    }>;
+    const notes = rows.flatMap((row) =>
+      asVisitReportVoiceNoteItems(row.voice_note_items).map((note) => ({
+        ...note,
+        storeName: row.retail_stores?.name || "Store"
+      }))
+    );
+    const signed = await this.withSignedPhotoUrls(notes);
+
+    return signed
+      .flatMap((note) =>
+        note.url
+          ? [
+              {
+                createdAt: note.createdAt,
+                durationSeconds: note.durationSeconds,
+                id: note.id,
+                storeName: note.storeName,
+                url: note.url
+              }
+            ]
+          : []
+      )
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  }
+
   async listPromoterReports(filters: {
     formName?: string | undefined;
     submittedDate?: string | undefined;

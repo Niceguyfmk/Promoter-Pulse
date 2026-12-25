@@ -74,7 +74,7 @@ export async function startGpsCheckInAction(formData: FormData): Promise<GpsChec
     };
   }
 
-  revalidatePath("/places");
+  revalidatePath("/activities");
   redirect(`/places/${storeId}` as Route);
 }
 
@@ -128,7 +128,7 @@ export async function saveVisitReportAction(
   revalidatePath("/reports");
 
   if (submit) {
-    redirect("/places" as Route);
+    redirect("/activities" as Route);
   }
 
   return { error: null };

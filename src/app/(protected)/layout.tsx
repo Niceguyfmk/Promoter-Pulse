@@ -5,13 +5,9 @@ import { createAuthService } from "@/features/auth/server/app-auth-service";
 import { signOut } from "@/features/auth/server/auth-actions";
 import { MobileShellNav } from "@/features/navigation/components/MobileShellNav";
 import { MobilePageHeader } from "@/features/navigation/components/MobilePageHeader";
-import {
-  adminNav,
-  managerNav,
-  primaryNav,
-  ShellNav
-} from "@/features/navigation/components/ShellNav";
+import { adminNav, managerNav, ShellNav } from "@/features/navigation/components/ShellNav";
 import { SentryLogo } from "@/features/navigation/components/SentryLogo";
+import { PromoterShell } from "@/features/promoter/components/PromoterShell";
 import { FormSubmitButton } from "@/shared/loading";
 
 export default async function ProtectedLayout({ children }: { children: ReactNode }) {
@@ -24,7 +20,15 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   const displayName = session.user.fullName || "Field Promoter";
   const isAdmin = session.roles.includes("admin");
   const isManager = session.roles.includes("manager");
-  const navItems = isAdmin ? adminNav : isManager ? managerNav : primaryNav;
+  if (!isAdmin && !isManager) {
+    return (
+      <PromoterShell email={session.user.email} name={displayName}>
+        {children}
+      </PromoterShell>
+    );
+  }
+
+  const navItems = isAdmin ? adminNav : managerNav;
 
   return (
     <div className="min-h-dvh bg-surface text-text">

@@ -243,95 +243,93 @@ export function VoiceNoteRecorder({
   }
 
   return (
-    <section className="rounded-2xl border-2 border-garnet bg-card p-5 shadow-sm sm:p-6">
+    <section className="bg-white px-4 py-3.5">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-garnet-tint text-garnet">
+          <span className="grid h-11 w-11 place-items-center  bg-pp-grey text-pp-green">
             <MicrophoneIcon className="h-5 w-5" />
           </span>
-          <h2 className="text-lg font-bold text-text">Voice note</h2>
+          <h2 className="text-lg font-bold text-pp-ink">Voice note</h2>
         </div>
-        <span className="rounded-full bg-surface px-3 py-1 text-xs font-bold text-text-2">
-          Optional
-        </span>
+        <span className="bg-pp-grey px-3 py-1 text-xs font-bold text-pp-muted">Optional</span>
       </div>
 
       {isRecording ? (
         <div className="mt-5">
           <div className="flex items-center justify-between gap-4 text-sm font-bold">
-            <span className="flex items-center gap-2 text-danger">
-              <span className="h-3 w-3 rounded-full bg-danger" /> Recording
+            <span className="flex items-center gap-2 text-pp-red">
+              <span className="h-3 w-3  bg-pp-red" /> Recording
             </span>
-            <span className="font-mono text-text">
-              {formatDuration(elapsedSeconds)} <span className="text-text-2">/ 02:00</span>
+            <span className="font-mono text-pp-ink">
+              {formatDuration(elapsedSeconds)} <span className="text-pp-muted">/ 02:00</span>
             </span>
           </div>
 
-          <div className="mt-5 flex h-20 items-center justify-center gap-1 rounded-xl bg-surface px-5">
+          <div className="mt-5 flex h-20 items-center justify-center gap-1  bg-pp-grey px-5">
             {Array.from({ length: 25 }).map((_, index) => (
               <span
-                className="w-1 rounded-full bg-garnet"
+                className="w-1  bg-pp-green"
                 key={index}
                 style={{ height: `${18 + ((index * 17) % 42)}px` }}
               />
             ))}
           </div>
-          <div className="mt-4 h-1 overflow-hidden rounded-full bg-border">
+          <div className="mt-4 h-1 overflow-hidden  bg-pp-ground">
             <div
-              className="h-full rounded-full bg-garnet transition-[width] duration-1000"
+              className="h-full  bg-pp-green transition-[width] duration-1000"
               style={{ width: `${(elapsedSeconds / MAX_RECORDING_SECONDS) * 100}%` }}
             />
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3">
             <button
-              className="h-12 rounded-xl border border-border bg-card text-sm font-bold text-text transition hover:bg-surface"
+              className="h-12  border border-pp-ground bg-white text-sm font-bold text-pp-ink transition hover:bg-pp-grey"
               onClick={() => stopRecording(true)}
               type="button"
             >
               Cancel
             </button>
             <button
-              className="h-12 rounded-xl bg-garnet text-sm font-bold text-white transition hover:bg-garnet-dark"
+              className="h-12  bg-pp-green text-sm font-bold text-white transition hover:bg-pp-mid"
               onClick={() => stopRecording()}
               type="button"
             >
               Stop &amp; save
             </button>
           </div>
-          <p className="mt-4 text-center text-sm text-text-2">
+          <p className="mt-4 text-center text-sm text-pp-muted">
             Speak naturally. You can re-record before submitting.
           </p>
         </div>
       ) : notes.length > 0 ? (
         <div className="mt-5 space-y-3">
           {notes.map((note, index) => (
-            <div className="min-w-0 rounded-xl border border-border p-3" key={note.id}>
+            <div className="min-w-0  border border-pp-ground p-3" key={note.id}>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
-                  <span className="font-bold text-text">Note {index + 1}</span>
-                  <span className="text-xs text-text-2">
+                  <span className="font-bold text-pp-ink">Note {index + 1}</span>
+                  <span className="text-xs text-pp-muted">
                     {formatDuration(note.durationSeconds)}
                   </span>
                   {note.status === "uploading" ? (
-                    <span className="text-xs text-text-2">· Uploading...</span>
+                    <span className="text-xs text-pp-muted">· Uploading...</span>
                   ) : note.status === "deleting" ? (
-                    <span className="text-xs text-text-2">· Deleting...</span>
+                    <span className="text-xs text-pp-muted">· Deleting...</span>
                   ) : note.status === "failed" && note.file ? (
                     <button
-                      className="text-xs font-bold text-danger underline"
+                      className="text-xs font-bold text-pp-red underline"
                       onClick={() => uploadNote(note.id, note.file!, note.durationSeconds)}
                       type="button"
                     >
                       Retry upload
                     </button>
                   ) : (
-                    <span className="text-xs text-text-2">· Saved</span>
+                    <span className="text-xs text-pp-muted">· Saved</span>
                   )}
                 </div>
                 <button
                   aria-label={`Delete note ${index + 1}`}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-text-2 transition hover:bg-danger-tint hover:text-danger disabled:opacity-40"
+                  className="grid h-9 w-9 shrink-0 place-items-center  text-pp-muted transition hover:bg-pp-grey hover:text-pp-red disabled:opacity-40"
                   disabled={note.status === "uploading" || note.status === "deleting"}
                   onClick={() => removeNote(note)}
                   type="button"
@@ -351,7 +349,7 @@ export function VoiceNoteRecorder({
           ))}
           {canRecordMore ? (
             <button
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-garnet text-sm font-bold text-garnet transition hover:bg-garnet-tint disabled:opacity-50"
+              className="flex h-12 w-full items-center justify-center gap-2  border border-dashed border-pp-ink text-sm font-bold text-pp-green transition hover:bg-pp-grey disabled:opacity-50"
               disabled={isBusy}
               onClick={startRecording}
               type="button"
@@ -359,33 +357,31 @@ export function VoiceNoteRecorder({
               <MicrophoneIcon className="h-5 w-5" /> Record another
             </button>
           ) : (
-            <p className="text-center text-xs leading-5 text-text-2">
+            <p className="text-center text-xs leading-5 text-pp-muted">
               Maximum of {MAX_VOICE_NOTES_PER_REPORT} voice notes reached.
             </p>
           )}
         </div>
       ) : (
         <div className="mt-5 text-center">
-          <p className="text-left text-sm leading-6 text-text-2">
+          <p className="text-left text-sm leading-6 text-pp-muted">
             Tell your manager what you saw today: customer questions, objections, competitor
             activity, stock or display issues.
           </p>
           <button
             aria-label="Start recording a voice note"
-            className="mx-auto mt-5 grid h-24 w-24 place-items-center rounded-full bg-garnet text-white shadow-[0_12px_30px_-8px_rgba(142,42,59,0.65)] transition hover:scale-[1.03] hover:bg-garnet-dark"
+            className="mx-auto mt-5 grid h-24 w-24 place-items-center  bg-pp-green text-white transition hover:scale-[1.03] hover:bg-pp-mid"
             onClick={startRecording}
             type="button"
           >
             <MicrophoneIcon className="h-10 w-10" />
           </button>
-          <p className="mt-4 font-bold text-text">Tap to record</p>
-          <p className="text-sm text-text-2">Up to 2 minutes</p>
+          <p className="mt-4 font-bold text-pp-ink">Tap to record</p>
+          <p className="text-sm text-pp-muted">Up to 2 minutes</p>
         </div>
       )}
 
-      {error ? (
-        <p className="mt-4 rounded-xl bg-danger-tint px-4 py-3 text-sm text-danger">{error}</p>
-      ) : null}
+      {error ? <p className="mt-4  bg-pp-grey px-4 py-3 text-sm text-pp-red">{error}</p> : null}
     </section>
   );
 }
