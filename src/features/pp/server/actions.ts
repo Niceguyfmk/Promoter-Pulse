@@ -321,6 +321,13 @@ export async function addVoiceNote(form: FormData) {
 
 /* ---------- manager ---------- */
 
+export async function loadTeamMonth(month: string) {
+  return run<Person[]>(async () => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw fail("Choose a month.");
+    return loadTeam(await manager(), month);
+  });
+}
+
 async function companyUser(ctx: Context, userId: string) {
   const user = must(
     await ctx.db

@@ -15,6 +15,7 @@ import { Earnings, HowItWorks } from "./Earnings";
 import { ClockIcon, GearIcon, ListIcon, WalletIcon } from "./icons";
 import { Manage } from "./Manage";
 import { Dsr, History } from "./Reports";
+import { ManagerScreen } from "./Team";
 import type { Act, Route, ScreenProps } from "./shared";
 import { Today } from "./Today";
 
@@ -37,7 +38,9 @@ export function App({ initial }: { initial: AppData }) {
   const now = useNow();
 
   const open = data.shifts.find((shift) => !shift.checkOutAt);
-  const gps = usePosition(data.consented && (Boolean(open) || route === "today"));
+  const gps = usePosition(
+    data.consented && (Boolean(open) || (!data.canEdit && route === "today"))
+  );
 
   const toast = useCallback((text: string) => {
     setMessage(text);
@@ -132,37 +135,53 @@ export function App({ initial }: { initial: AppData }) {
     }
   };
 
-  const manage = route === "manage" && data.canEdit;
+  // Managers see the team, not a check-in screen. Today stays only while a shift of theirs is open.
+  const showToday = !data.canEdit || Boolean(open);
+  const view: Route =
+    data.canEdit && !showToday && !["history", "earnings", "manage"].includes(route)
+      ? "manage"
+      : route === "manage" && !data.canEdit
+        ? "today"
+        : route;
+  const manage = view === "manage";
   const tabs = [
-    ["today", "Today", <ClockIcon key="i" />],
-    ["history", "History", <ListIcon key="i" />],
-    ["earnings", "Earnings", <WalletIcon key="i" />],
+    ...(showToday ? [["today", "Today", <ClockIcon key="i" />] as const] : []),
+    ["history", "History", <ListIcon key="i" />] as const,
+    ["earnings", "Earnings", <WalletIcon key="i" />] as const,
     ...(data.canEdit ? [["manage", "Manage", <GearIcon key="i" />] as const] : [])
-  ] as const;
-  const current = route === "dsr" ? "today" : route === "how" ? "earnings" : route;
+  ];
+  const current = view === "dsr" ? "today" : view === "how" ? "earnings" : view;
+  const signOutLine = (
+    <form action={signOut}>
+      <button className="note" style={{ width: "100%", background: "none" }} type="submit">
+        Signed in as {data.me.email}. <u>Sign out</u>
+      </button>
+    </form>
+  );
 
   return (
     <div className={manage ? "pp wide" : "pp"}>
       <link href={FONTS} precedence="default" rel="stylesheet" />
       <div className="app">
         {manage ? (
-          <Manage {...props} />
-        ) : route === "history" ? (
+          <>
+            <Manage {...props} />
+            {signOutLine}
+          </>
+        ) : data.canEdit && (view === "history" || view === "earnings") ? (
+          <ManagerScreen {...props} key={view} view={view} />
+        ) : view === "history" ? (
           <History {...props} />
-        ) : route === "earnings" ? (
+        ) : view === "earnings" ? (
           <Earnings {...props} />
-        ) : route === "how" ? (
+        ) : view === "how" ? (
           <HowItWorks {...props} />
-        ) : route === "dsr" ? (
+        ) : view === "dsr" ? (
           <Dsr {...props} back={dsr.back} shiftId={dsr.id} />
         ) : (
           <>
             <Today {...props} gpsError={gps.error} position={gps.position} />
-            <form action={signOut}>
-              <button className="note" style={{ width: "100%", background: "none" }} type="submit">
-                Signed in as {data.me.email}. <u>Sign out</u>
-              </button>
-            </form>
+            {signOutLine}
           </>
         )}
         <nav
