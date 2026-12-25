@@ -87,14 +87,6 @@ async function upload(ctx: Context, bucket: string, file: File, types: string[],
   return path;
 }
 
-export async function refresh() {
-  return mine(async () => {});
-}
-
-export async function loadManage() {
-  return managed(async () => {});
-}
-
 export async function agree() {
   return mine(async (ctx) => {
     must(await ctx.db.from("pp_consents").upsert({ user_id: ctx.userId }));
@@ -320,13 +312,6 @@ export async function addVoiceNote(form: FormData) {
 }
 
 /* ---------- manager ---------- */
-
-export async function loadTeamMonth(month: string) {
-  return run<Person[]>(async () => {
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw fail("Choose a month.");
-    return loadTeam(await manager(), month);
-  });
-}
 
 async function companyUser(ctx: Context, userId: string) {
   const user = must(

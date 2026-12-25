@@ -3,13 +3,45 @@
 import type { ReactNode } from "react";
 
 import { dayLabel, hm, mmss } from "../lib";
-import type { AppData, Result, VoiceNote } from "../types";
+import type { AppData, Person, Result, VoiceNote } from "../types";
 import { BackIcon } from "./icons";
 
 export type Route = "today" | "history" | "earnings" | "how" | "dsr" | "manage";
 
-/** Runs a server change, then shows the fresh data or the error. */
-export type Act = (work: () => Promise<Result>) => Promise<boolean>;
+/**
+ * Runs a server change, then shows the fresh data or the error. With `optimistic`, the screen
+ * changes at once and the server catches up behind it.
+ */
+export type Act = (
+  work: () => Promise<Result>,
+  optimistic?: (data: AppData) => AppData
+) => Promise<boolean>;
+
+export type Managed = Result<{ app: AppData; team: Person[] }>;
+
+/** A manager's change. `data` and `team` update the screen before the server answers. */
+export type Change = (
+  work: () => Promise<Managed>,
+  options?: {
+    data?: ((data: AppData) => AppData) | undefined;
+    done?: string;
+    team?: (team: Person[]) => Person[];
+  }
+) => Promise<boolean>;
+
+export type TeamProps = {
+  change: Change;
+  /** Undefined until that month has loaded. */
+  loadTeam: (month: string, force?: boolean) => Promise<void>;
+  teams: Record<string, { at: number; team: Person[] } | undefined>;
+};
+
+export const markSales =
+  (ids: string[], status: "pending" | "verified" | "rejected") => (team: Person[]) =>
+    team.map((person) => ({
+      ...person,
+      sales: person.sales.map((sale) => (ids.includes(sale.id) ? { ...sale, status } : sale))
+    }));
 
 export type ScreenProps = {
   act: Act;
