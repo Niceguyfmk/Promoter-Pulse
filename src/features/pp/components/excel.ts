@@ -192,8 +192,8 @@ export async function downloadTemplate(data: AppData, team: Person[]) {
           "Store name",
           "Shift start",
           "Shift end",
-          "Daily unit target",
-          "Monthly unit target"
+          "Daily sales target (AED)",
+          "Monthly sales target (AED)"
         ]),
         ...team.map((person) =>
           [

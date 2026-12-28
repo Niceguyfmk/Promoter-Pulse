@@ -4,7 +4,7 @@ import { AppError, isAppError } from "@/core/errors/app-error";
 import { calculateHaversineDistanceMeters } from "@/shared/location/distance";
 import { appDayKey } from "@/shared/time/app-time";
 
-import { dayLabel, hm, hours, money, span, totals, workedSeconds } from "../lib";
+import { counted, dayLabel, hm, hours, money, span, totals, workedSeconds } from "../lib";
 import type {
   AppData,
   ImportPlan,
@@ -246,7 +246,7 @@ export async function submitDsr(shiftId: string) {
     if (!shift || !shift.checkOutAt) throw fail("Check out before you submit the DSR.");
     if (shift.dsr) return;
 
-    const sales = data.sales.filter((item) => item.shiftId === shift.id);
+    const sales = counted(data.sales.filter((item) => item.shiftId === shift.id));
     const total = totals(sales);
     const grouped = new Map<string, { q: number; v: number }>();
     for (const sale of sales) {

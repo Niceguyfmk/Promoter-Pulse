@@ -202,6 +202,8 @@ export function History({ data, openDsr }: ScreenProps) {
             ) : null}
             {reports.map((shift) => {
               const status = state(data, shift);
+              // Worked out live: the figures saved with the DSR predate any rejection.
+              const sold = totals(data.sales.filter((sale) => sale.shiftId === shift.id));
               const count = data.notes.filter((note) => note.shiftId === shift.id).length;
               return (
                 <button
@@ -219,10 +221,10 @@ export function History({ data, openDsr }: ScreenProps) {
                 >
                   <span className="t" style={{ display: "block", padding: "10px 16px" }}>
                     <span style={{ display: "block", fontWeight: 700 }}>
-                      {dayLabel(shift.date)} · {money(shift.dsr!.value)}
+                      {dayLabel(shift.date)} · {money(sold.value)}
                     </span>
                     <span className="sub" style={{ display: "block" }}>
-                      {shift.storeName} · {plain(shift.dsr!.units)} units · sent{" "}
+                      {shift.storeName} · {plain(sold.units)} units · sent{" "}
                       {hm(shift.dsr!.submittedAt)} ·{" "}
                       {count ? `${count} voice note${count > 1 ? "s" : ""}` : "no voice notes"}
                     </span>

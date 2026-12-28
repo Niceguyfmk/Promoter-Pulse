@@ -190,7 +190,7 @@ export function payouts(team: Person[], gate: boolean) {
   return team.map((person) => {
     const month = stats(person.sales);
     const target = person.target.monthlyTarget;
-    const held = gate && target > 0 && month.verifiedUnits < target;
+    const held = gate && target > 0 && month.verifiedValue < target;
 
     return {
       name: person.name,
@@ -199,6 +199,8 @@ export function payouts(team: Person[], gate: boolean) {
       verified: month.verifiedUnits,
       pending: month.pendingUnits,
       target,
+      verifiedValue: month.verifiedValue,
+      pendingValue: month.pendingValue,
       accrued: month.accrued,
       owed: held ? 0 : month.accrued,
       pendingIncentive: month.pending
@@ -213,7 +215,8 @@ async function download(rows: ReturnType<typeof payouts>, month: string) {
     "Email",
     "Verified units",
     "Pending units",
-    "Monthly target",
+    "Monthly sales target (AED)",
+    "Verified sales (AED)",
     "Accrued incentive (AED)",
     "Owed (AED)",
     "Pending incentive (AED)"
@@ -231,6 +234,7 @@ async function download(rows: ReturnType<typeof payouts>, month: string) {
             row.verified,
             row.pending,
             row.target,
+            row.verifiedValue,
             row.accrued,
             row.owed,
             row.pendingIncentive
@@ -274,8 +278,9 @@ export function TeamPay({
         </section>
       </div>
       {rows.map((row) => {
-        const done = row.target > 0 ? Math.min(100, (row.verified / row.target) * 100) : 0;
-        const waiting = row.target > 0 ? Math.min(100 - done, (row.pending / row.target) * 100) : 0;
+        const done = row.target > 0 ? Math.min(100, (row.verifiedValue / row.target) * 100) : 0;
+        const waiting =
+          row.target > 0 ? Math.min(100 - done, (row.pendingValue / row.target) * 100) : 0;
 
         return (
           <section className="t stack" key={row.id}>
@@ -285,7 +290,9 @@ export function TeamPay({
             </div>
             <div className="sub">
               {plain(row.verified)} verified, {plain(row.pending)} pending
-              {row.target > 0 ? ` · target ${plain(row.target)}` : " · no target set"}
+              {row.target > 0
+                ? ` · ${money(row.verifiedValue)} of ${money(row.target)} sales target`
+                : " · no sales target set"}
               {row.owed < row.accrued ? ` · ${money(row.accrued)} held until target` : ""}
             </div>
             {row.target > 0 ? (
