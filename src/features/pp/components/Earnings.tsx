@@ -44,8 +44,8 @@ export function Earnings({ data, go }: ScreenProps) {
   const month = stats(data.sales);
   const { dailyTarget, monthlyTarget } = data.target;
   const gate = data.gate && monthlyTarget > 0;
-  const reached = month.verifiedUnits >= monthlyTarget;
-  const todayUnits = totals(data.sales.filter((sale) => sale.date === data.today)).units;
+  const reached = month.verifiedValue >= monthlyTarget;
+  const todayValue = totals(data.sales.filter((sale) => sale.date === data.today)).value;
   const salesValue = month.verifiedValue + month.pendingValue;
 
   return (
@@ -71,7 +71,7 @@ export function Earnings({ data, go }: ScreenProps) {
                 ? "Verified and payable"
                 : reached
                   ? "Target reached. Payable."
-                  : `Pays out at ${plain(monthlyTarget)} verified units`}
+                  : `Pays out at ${money(monthlyTarget)} verified sales`}
             </div>
           </section>
           <section className="t amber">
@@ -157,16 +157,16 @@ export function Earnings({ data, go }: ScreenProps) {
               <TargetTile
                 bar={
                   <div className="bar">
-                    <i style={{ width: `${percent(todayUnits, dailyTarget)}%` }} />
+                    <i style={{ width: `${percent(todayValue, dailyTarget)}%` }} />
                   </div>
                 }
-                label="Today · your units"
-                main={`${plain(todayUnits)} of ${plain(dailyTarget)}`}
-                right={`Target ${plain(dailyTarget)}`}
+                label="Today · your sales"
+                main={`${money(todayValue)} of ${plain(dailyTarget)}`}
+                right={`Target ${money(dailyTarget)}`}
                 side={
-                  todayUnits >= dailyTarget
+                  todayValue >= dailyTarget
                     ? "Target met"
-                    : `${plain(dailyTarget - todayUnits)} to go`
+                    : `${money(dailyTarget - todayValue)} to go`
                 }
               />
             ) : (
@@ -176,11 +176,11 @@ export function Earnings({ data, go }: ScreenProps) {
               <TargetTile
                 bar={
                   <div className="bar">
-                    <i style={{ width: `${percent(month.verifiedUnits, monthlyTarget)}%` }} />
+                    <i style={{ width: `${percent(month.verifiedValue, monthlyTarget)}%` }} />
                     <i
                       className="p"
                       style={{
-                        width: `${Math.min(100 - percent(month.verifiedUnits, monthlyTarget), percent(month.pendingUnits, monthlyTarget))}%`
+                        width: `${Math.min(100 - percent(month.verifiedValue, monthlyTarget), percent(month.pendingValue, monthlyTarget))}%`
                       }}
                     />
                   </div>
@@ -188,12 +188,12 @@ export function Earnings({ data, go }: ScreenProps) {
                 foot={
                   reached
                     ? "Monthly target reached."
-                    : `${plain(monthlyTarget - month.verifiedUnits)} more verified units${gate ? " and your incentive pays out." : " to reach your target."}`
+                    : `${money(monthlyTarget - month.verifiedValue)} more in verified sales${gate ? " and your incentive pays out." : " to reach your target."}`
                 }
-                label="This month · your units"
-                main={`${plain(month.verifiedUnits)} of ${plain(monthlyTarget)} verified`}
-                right={`Target ${plain(monthlyTarget)}`}
-                side={`+ ${plain(month.pendingUnits)} pending`}
+                label="This month · your sales"
+                main={`${money(month.verifiedValue)} of ${plain(monthlyTarget)} verified`}
+                right={`Target ${money(monthlyTarget)}`}
+                side={`+ ${money(month.pendingValue)} pending`}
               />
             ) : (
               <div className="t sub14">No monthly target set.</div>
@@ -289,11 +289,11 @@ export function HowItWorks({ data, go }: ScreenProps) {
           <Step
             body={
               gate
-                ? `Your per piece incentive pays out once you reach ${plain(target)} verified units in the month.`
-                : `Your target is ${plain(target)} verified units. Your incentive is paid on every verified unit.`
+                ? `Your per piece incentive pays out once you reach ${money(target)} in verified sales in the month.`
+                : `Your target is ${money(target)} in verified sales. Your incentive is paid on every verified unit.`
             }
             n={String(number++)}
-            title={gate ? "Hit your monthly unit target" : "Your monthly unit target"}
+            title={gate ? "Hit your monthly sales target" : "Your monthly sales target"}
           />
         ) : null}
         {bonuses.map((store) => (

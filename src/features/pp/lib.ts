@@ -71,8 +71,11 @@ export function workedSeconds(shift: Shift, now: number) {
 export const span = (shift: Shift) =>
   `${hm(shift.checkInAt)} to ${shift.checkOutAt ? hm(shift.checkOutAt) : "now"}`;
 
+export const counted = (sales: Sale[]) => sales.filter((sale) => sale.status !== "rejected");
+
+/** Units and value of sales, leaving out rejected ones. */
 export const totals = (sales: Sale[]) =>
-  sales.reduce(
+  counted(sales).reduce(
     (total, sale) => ({
       units: total.units + sale.qty,
       value: total.value + sale.qty * sale.price
@@ -93,6 +96,11 @@ export function stats(sales: Sale[]) {
   };
 
   for (const sale of sales) {
+    if (sale.status === "rejected") {
+      result.rejectedUnits += sale.qty;
+      continue;
+    }
+
     // The rate is part of the key: a rate change shows as its own line.
     const key = `${sale.name}|${sale.rate}`;
     const row = (result.byProduct[key] ??= { name: sale.name, rate: sale.rate, v: 0, p: 0 });
@@ -102,8 +110,6 @@ export function stats(sales: Sale[]) {
       result.verifiedValue += sale.qty * sale.price;
       result.accrued += sale.qty * sale.rate;
       row.v += sale.qty;
-    } else if (sale.status === "rejected") {
-      result.rejectedUnits += sale.qty;
     } else {
       result.pendingUnits += sale.qty;
       result.pendingValue += sale.qty * sale.price;
@@ -111,6 +117,10 @@ export function stats(sales: Sale[]) {
       row.p += sale.qty;
     }
   }
+
+  // Drop floating point noise, so a value equal to the target counts as reached.
+  result.verifiedValue = Math.round(result.verifiedValue * 100) / 100;
+  result.pendingValue = Math.round(result.pendingValue * 100) / 100;
 
   return result;
 }

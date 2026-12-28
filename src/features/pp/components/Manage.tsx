@@ -212,14 +212,14 @@ function Member({ change, data, person }: { change: Change; data: AppData; perso
         />
         <Field
           defaultValue={person.target.dailyTarget || ""}
-          label="Daily unit target"
+          label="Daily sales target (AED)"
           min={0}
           name="dailyTarget"
           type="number"
         />
         <Field
           defaultValue={person.target.monthlyTarget || ""}
-          label="Monthly unit target"
+          label="Monthly sales target (AED)"
           min={0}
           name="monthlyTarget"
           type="number"
@@ -629,7 +629,7 @@ function Setup({
           type="checkbox"
         />
         <span>
-          Per piece incentive pays out only after the promoter reaches the monthly unit target
+          Per piece incentive pays out only after the promoter reaches the monthly sales target
         </span>
       </label>
 
