@@ -58,12 +58,18 @@ export function hours(seconds: number) {
   return `${Math.floor(s / 3600)}h ${two(Math.floor(s / 60) % 60)}m`;
 }
 
+/** Leaving the store with less than this worked pauses the shift instead of ending it. */
+export const FULL_SHIFT_SECONDS = 6 * 3600;
+
 export const onBreak = (shift: Shift) => shift.breaks.some((item) => !item.e);
 
-export const breakSeconds = (shift: Shift, now: number) =>
+export const breakSeconds = (shift: Pick<Shift, "breaks">, now: number) =>
   shift.breaks.reduce((total, item) => total + Math.max(0, (item.e ?? now) - item.s), 0) / 1000;
 
-export function workedSeconds(shift: Shift, now: number) {
+export function workedSeconds(
+  shift: Pick<Shift, "breaks" | "checkInAt" | "checkOutAt">,
+  now: number
+) {
   const end = shift.checkOutAt ?? now;
   return Math.max(0, (end - shift.checkInAt) / 1000 - breakSeconds(shift, end));
 }

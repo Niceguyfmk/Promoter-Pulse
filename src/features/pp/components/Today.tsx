@@ -8,6 +8,7 @@ import {
   breakSeconds,
   clock,
   dayLabel,
+  FULL_SHIFT_SECONDS,
   distanceLabel,
   greeting,
   hm,
@@ -292,8 +293,9 @@ function CheckIn(props: ScreenProps & GpsProps) {
         </button>
       )}
       <div className="note">
-        Check-in needs a selfie and you inside the store area. You are checked out if you leave the
-        area while the app is open, or 30 minutes after your shift ends.
+        Check-in needs a selfie and you inside the store area. Leaving the area while the app is
+        open starts a break, or checks you out after 6 hours of work. Shifts also close 30 minutes
+        after they end.
       </div>
 
       {done.length > 0 ? (
@@ -416,6 +418,8 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
       : null;
   const outside = !resting && distance != null && store != null && distance > store.radius;
 
+  const short = workedSeconds(shift, now) < FULL_SHIFT_SECONDS;
+
   async function finish() {
     if (!confirming) {
       setConfirming(true);
@@ -458,7 +462,7 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
           <div className="t deep" style={{ padding: "12px 16px" }}>
             <div className="sub">
               {running
-                ? `Paused · on break ${mmss((now - running.s) / 1000)}`
+                ? `Paused · ${running.a ? "away from store" : "on break"} ${mmss((now - running.s) / 1000)}`
                 : rested > 0
                   ? `Time on shift · breaks ${mmss(rested)}`
                   : "Time on shift"}
@@ -505,13 +509,15 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
             color: outside ? "#fff" : "var(--ink)"
           }}
         >
-          {resting
-            ? "On break. Auto check-out is paused."
-            : outside
-              ? `Outside the store area · you will be checked out`
-              : distance == null
-                ? (gpsError ?? "Reading your location")
-                : `In the store area · ${distanceLabel(distance)} from the store. Leaving it checks you out.`}
+          {running?.a
+            ? "You left the store, so a break started. It ends when you are back."
+            : resting
+              ? "On break. Auto check-out is paused."
+              : outside
+                ? `Outside the store area · ${short ? "a break will start" : "you will be checked out"}`
+                : distance == null
+                  ? (gpsError ?? "Reading your location")
+                  : `In the store area · ${distanceLabel(distance)} from the store. Leaving it ${short ? "starts a break" : "checks you out"}.`}
         </div>
       </header>
       <main>

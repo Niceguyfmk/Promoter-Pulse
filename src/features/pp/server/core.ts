@@ -165,7 +165,7 @@ export async function closeShift(
         check_out_at: new Date(at).toISOString(),
         auto,
         auto_reason: reason,
-        breaks: (shift.breaks ?? []).map((item) => ({ s: item.s, e: item.e ?? at }))
+        breaks: (shift.breaks ?? []).map((item) => ({ ...item, e: item.e ?? at }))
       })
       .eq("id", shift.id)
       .eq("tenant_id", ctx.tenantId)

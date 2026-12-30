@@ -4,9 +4,20 @@ import { AppError, isAppError } from "@/core/errors/app-error";
 import { calculateHaversineDistanceMeters } from "@/shared/location/distance";
 import { appDayKey } from "@/shared/time/app-time";
 
-import { counted, dayLabel, hm, hours, money, span, totals, workedSeconds } from "../lib";
+import {
+  counted,
+  dayLabel,
+  FULL_SHIFT_SECONDS,
+  hm,
+  hours,
+  money,
+  span,
+  totals,
+  workedSeconds
+} from "../lib";
 import type {
   AppData,
+  Break,
   ImportPlan,
   Person,
   ProductInput,
@@ -63,11 +74,11 @@ async function openShift(ctx: Context) {
   return must(
     await ctx.db
       .from("pp_shifts")
-      .select("id, breaks, store_id")
+      .select("id, breaks, store_id, check_in_at")
       .eq("user_id", ctx.userId)
       .is("check_out_at", null)
       .maybeSingle()
-  ) as { breaks: Array<{ e: number | null; s: number }>; id: string; store_id: string } | null;
+  ) as { breaks: Break[]; check_in_at: string; id: string; store_id: string } | null;
 }
 
 async function upload(ctx: Context, bucket: string, file: File, types: string[], ext: string) {
@@ -157,22 +168,55 @@ export async function checkOut() {
   });
 }
 
-/** The phone reports it has left the store. The position is checked again here. */
+/** How far a reported position is from the shift's store, or null if the store has no location. */
+async function fromStore(ctx: Context, storeId: string, latitude: number, longitude: number) {
+  const store = (await loadStores(ctx)).find((item) => item.id === storeId);
+  if (!store || store.latitude == null || store.longitude == null) return null;
+
+  const distance = calculateHaversineDistanceMeters(
+    { latitude, longitude },
+    { latitude: store.latitude, longitude: store.longitude }
+  );
+  return { distance, inside: distance <= store.radius };
+}
+
+/**
+ * The phone reports it has left the store. The position is checked again here. A short shift
+ * goes on an automatic break, a full one is checked out.
+ */
 export async function leftStore(latitude: number, longitude: number) {
   return mine(async (ctx) => {
     const shift = await openShift(ctx);
     if (!shift || shift.breaks.some((item) => !item.e)) return;
 
-    const store = (await loadStores(ctx)).find((item) => item.id === shift.store_id);
-    if (!store || store.latitude == null || store.longitude == null) return;
+    const place = await fromStore(ctx, shift.store_id, latitude, longitude);
+    if (!place || place.inside) return;
 
-    const distance = calculateHaversineDistanceMeters(
-      { latitude, longitude },
-      { latitude: store.latitude, longitude: store.longitude }
+    const now = Date.now();
+    const worked = workedSeconds(
+      { breaks: shift.breaks, checkInAt: Date.parse(shift.check_in_at), checkOutAt: null },
+      now
     );
-    if (distance > store.radius) {
-      await closeShift(ctx, shift, Date.now(), true, "left the store area");
+    if (worked >= FULL_SHIFT_SECONDS) {
+      await closeShift(ctx, shift, now, true, "left the store area");
+      return;
     }
+    const breaks = [...shift.breaks, { a: true, s: now, e: null }];
+    must(await ctx.db.from("pp_shifts").update({ breaks }).eq("id", shift.id));
+  });
+}
+
+/** The phone reports it is back. Ends an automatic break, never one the promoter started. */
+export async function backInStore(latitude: number, longitude: number) {
+  return mine(async (ctx) => {
+    const shift = await openShift(ctx);
+    if (!shift || !shift.breaks.some((item) => item.a && !item.e)) return;
+
+    const place = await fromStore(ctx, shift.store_id, latitude, longitude);
+    if (!place?.inside) return;
+
+    const breaks = shift.breaks.map((item) => (item.e ? item : { ...item, e: Date.now() }));
+    must(await ctx.db.from("pp_shifts").update({ breaks }).eq("id", shift.id));
   });
 }
 
