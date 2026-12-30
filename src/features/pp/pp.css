@@ -551,3 +551,50 @@
     animation: none;
   }
 }
+
+/* Refresh: three dots rise and fall in turn while loading. The hidden label keeps the width. */
+.pp .refresh {
+  position: relative;
+}
+.pp .refresh.loading {
+  opacity: 1;
+}
+.pp .refresh.loading > span:first-child {
+  visibility: hidden;
+}
+.pp .dots {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.pp .dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: dot-wave 0.9s ease-in-out infinite;
+}
+.pp .dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.pp .dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes dot-wave {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp .dots i {
+    animation: none;
+  }
+}
