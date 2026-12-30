@@ -391,3 +391,58 @@
   cursor: default;
   opacity: 0.65;
 }
+
+/* Hold to log out: red fills the button while it is held. */
+.pp .logout-wrap {
+  position: relative;
+  flex: none;
+}
+.pp .logout {
+  position: relative;
+  overflow: hidden;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: #fff;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pp .logout i {
+  position: absolute;
+  inset: 0;
+  background: var(--red);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.15s;
+}
+.pp .logout svg {
+  position: relative;
+  transition: color 0.15s;
+}
+.pp .logout.holding {
+  border-color: var(--red);
+}
+.pp .logout.holding i {
+  transform: scaleY(1);
+  transition: transform 1.2s linear;
+}
+.pp .logout.holding svg {
+  color: #fff;
+  transition: color 0.3s 0.4s;
+}
+.pp .logout-hint {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  padding: 6px 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}

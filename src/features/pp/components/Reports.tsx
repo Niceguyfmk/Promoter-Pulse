@@ -17,6 +17,7 @@ import {
 import { submitDsr } from "../server/actions";
 import type { AppData, Shift } from "../types";
 import { ArrowIcon, CheckIcon, ClockIcon, CrossIcon } from "./icons";
+import { LogOutButton } from "./logout";
 import { BackHead, NoteLines, type ScreenProps, Tile } from "./shared";
 
 function state(data: AppData, shift: Shift) {
@@ -167,12 +168,15 @@ export function History({ data, openDsr }: ScreenProps) {
 
   return (
     <>
-      <header className="t">
-        <h1 className="big h1">History</h1>
-        <div className="sub14">
-          {monthLabel(data.today)} · {reports.length} report{reports.length === 1 ? "" : "s"}{" "}
-          submitted
+      <header className="t between mid">
+        <div>
+          <h1 className="big h1">History</h1>
+          <div className="sub14">
+            {monthLabel(data.today)} · {reports.length} report{reports.length === 1 ? "" : "s"}{" "}
+            submitted
+          </div>
         </div>
+        <LogOutButton />
       </header>
       <main>
         <div className="seg" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
