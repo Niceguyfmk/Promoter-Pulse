@@ -46,7 +46,8 @@ export function Manage(props: ScreenProps & TeamProps) {
       <Head
         right={
           <button
-            className="out"
+            aria-label={refreshing ? "Loading" : "Refresh"}
+            className={refreshing ? "out refresh loading" : "out refresh"}
             disabled={busy || refreshing}
             onClick={async () => {
               setRefreshing(true);
@@ -55,7 +56,14 @@ export function Manage(props: ScreenProps & TeamProps) {
             }}
             type="button"
           >
-            {refreshing ? "Loading" : "Refresh"}
+            <span>Refresh</span>
+            {refreshing ? (
+              <span aria-hidden="true" className="dots">
+                <i />
+                <i />
+                <i />
+              </span>
+            ) : null}
           </button>
         }
         sub={monthLabel(data.today)}

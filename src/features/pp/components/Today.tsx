@@ -616,9 +616,6 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
           <NoteLines notes={notes} />
         </section>
       </main>
-      <div className="btn off wide60">
-        <span>Check out to submit your DSR</span>
-      </div>
     </>
   );
 }
