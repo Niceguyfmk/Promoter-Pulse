@@ -27,6 +27,7 @@ import {
 } from "../server/actions";
 import type { AppData, Person, Product, Store } from "../types";
 import { downloadTemplate, type Preview, readImport } from "./excel";
+import { SaveButton } from "./save-button";
 import { type Change, Head, markSales, type ScreenProps, type TeamProps, Tile } from "./shared";
 
 export function Manage(props: ScreenProps & TeamProps) {
@@ -224,9 +225,7 @@ function Member({ change, data, person }: { change: Change; data: AppData; perso
           name="monthlyTarget"
           type="number"
         />
-        <button className="pri" type="submit">
-          Save
-        </button>
+        <SaveButton id={person.id} />
       </form>
     </section>
   );
@@ -421,9 +420,7 @@ function StoreForm({
         name="bonus"
         type="number"
       />
-      <button className="pri" type="submit">
-        Save
-      </button>
+      <SaveButton id={store?.id ?? "new-store"} />
       {store ? (
         <DeleteButton
           onConfirm={() =>
@@ -489,9 +486,7 @@ function ProductForm({
         step="0.01"
         type="number"
       />
-      <button className="pri" type="submit">
-        Save
-      </button>
+      <SaveButton id={product?.id ?? "new-product"} />
       {product ? (
         <DeleteButton
           onConfirm={() =>
