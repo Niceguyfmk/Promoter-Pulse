@@ -34,6 +34,7 @@ import type { Sale, Shift } from "../types";
 import { type Position, shrinkPhoto, useRecorder } from "./device";
 import { ArrowIcon, CameraIcon, CrossIcon, MicIcon, PauseIcon } from "./icons";
 import { LogOutButton } from "./logout";
+import { ProductPicker } from "./product-picker";
 import { Head, NoteLines, type ScreenProps, Tile } from "./shared";
 
 type GpsProps = { gpsError: string | null; position: Position | null };
@@ -379,13 +380,14 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
   const [pick, setPick] = useState("");
   const [qty, setQty] = useState(1);
   const [confirming, setConfirming] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const sales = data.sales.filter((sale) => sale.shiftId === shift.id);
   const notes = data.notes.filter((note) => note.shiftId === shift.id);
   const total = totals(sales);
   const resting = onBreak(shift);
   const running = shift.breaks.find((item) => !item.e);
   const rested = breakSeconds(shift, now);
-  const product = data.products.find((item) => item.id === pick) ?? data.products[0];
+  const product = data.products.find((item) => item.id === pick) ?? null;
   const store = data.stores.find((item) => item.id === shift.storeId);
   const recorder = useRecorder(
     (file, seconds) => {
@@ -412,7 +414,11 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
       window.setTimeout(() => setConfirming(false), 4000);
       return;
     }
-    if (await act(checkOut)) props.openDsr(shift.id, "today");
+    setConfirming(false);
+    setLeaving(true);
+    const done = await act(checkOut);
+    setLeaving(false);
+    if (done) props.openDsr(shift.id, "today");
   }
 
   return (
@@ -430,12 +436,16 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
             </div>
           </div>
           <button
-            disabled={busy}
+            className={leaving ? "checkout leaving" : "checkout"}
+            disabled={busy || leaving}
             onClick={finish}
             style={{ background: "var(--mid)", color: "#fff", fontWeight: 700, fontSize: 14 }}
             type="button"
           >
-            {confirming ? "Tap again" : "Check out"}
+            {leaving ? <i aria-hidden="true" /> : null}
+            <span aria-live="polite">
+              {leaving ? "Checking out" : confirming ? "Tap again" : "Check out"}
+            </span>
           </button>
         </div>
         <div className="side">
@@ -500,20 +510,14 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
       </header>
       <main>
         <MissedTiles {...props} />
-        {data.products.length === 0 || !product ? (
+        {data.products.length === 0 ? (
           <section className="t sub14">No products have been set up yet. Ask your manager.</section>
         ) : (
           <section className="t stack">
             <label className="lbl" htmlFor="pick">
               Add a sale
             </label>
-            <select id="pick" onChange={(event) => setPick(event.target.value)} value={product.id}>
-              {data.products.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} · {money(item.price)}
-                </option>
-              ))}
-            </select>
+            <ProductPicker onPick={setPick} picked={product} products={data.products} />
             <div style={{ display: "flex", gap: 2 }}>
               <button
                 aria-label="Decrease quantity"
@@ -547,10 +551,13 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
                 +
               </button>
               <button
-                className="pri"
+                className="pri add"
+                disabled={!product}
                 onClick={() => {
+                  if (!product) return;
                   const amount = qty;
                   setQty(1);
+                  setPick("");
                   void act(
                     () => addSale(product.id, amount),
                     (current) => ({

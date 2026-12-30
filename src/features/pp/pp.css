@@ -486,3 +486,68 @@
     display: none;
   }
 }
+
+/* Product search: matches listed under the box, about five at a time. */
+.pp .options {
+  max-height: 232px;
+  overflow-y: auto;
+  border: 2px solid var(--ink);
+  border-top: 0;
+  background: #fff;
+}
+.pp .option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 6px 12px;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 1px solid var(--ground);
+}
+.pp .option[aria-selected="true"] {
+  background: var(--grey);
+}
+.pp .option span:last-child {
+  white-space: nowrap;
+}
+/* Grey rather than see-through until a product is picked. */
+.pp button.add:disabled {
+  background: var(--ground);
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Check out: red creeps across while the server works, and stops short until it answers. */
+.pp .checkout {
+  position: relative;
+  overflow: hidden;
+}
+.pp .checkout.leaving:disabled {
+  opacity: 1;
+}
+.pp .checkout i {
+  position: absolute;
+  inset: 0;
+  background: var(--red);
+  transform-origin: left;
+  animation: checkout-fill 6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+.pp .checkout span {
+  position: relative;
+}
+@keyframes checkout-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp .checkout i {
+    animation: none;
+  }
+}
