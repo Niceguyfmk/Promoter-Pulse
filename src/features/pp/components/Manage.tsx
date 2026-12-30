@@ -27,13 +27,21 @@ import {
 } from "../server/actions";
 import type { AppData, Person, Product, Store } from "../types";
 import { downloadTemplate, type Preview, readImport } from "./excel";
+import { DotsButton, Fill, useFill } from "./progress";
 import { SaveButton, trackSave } from "./save-button";
-import { type Change, Head, markSales, type ScreenProps, type TeamProps, Tile } from "./shared";
+import {
+  type Change,
+  Head,
+  type Managed,
+  markSales,
+  type ScreenProps,
+  type TeamProps,
+  Tile
+} from "./shared";
 
 export function Manage(props: ScreenProps & TeamProps) {
   const { busy, change, data, loadTeam, teams, toast } = props;
   const [tab, setTab] = useState<"team" | "verify" | "setup">("team");
-  const [refreshing, setRefreshing] = useState(false);
   const month = data.today.slice(0, 7);
   const team = teams[month]?.team;
 
@@ -45,26 +53,9 @@ export function Manage(props: ScreenProps & TeamProps) {
     <>
       <Head
         right={
-          <button
-            aria-label={refreshing ? "Loading" : "Refresh"}
-            className={refreshing ? "out refresh loading" : "out refresh"}
-            disabled={busy || refreshing}
-            onClick={async () => {
-              setRefreshing(true);
-              await loadTeam(month, true);
-              setRefreshing(false);
-            }}
-            type="button"
-          >
-            <span>Refresh</span>
-            {refreshing ? (
-              <span aria-hidden="true" className="dots">
-                <i />
-                <i />
-                <i />
-              </span>
-            ) : null}
-          </button>
+          <DotsButton className="out" disabled={busy} onClick={() => loadTeam(month, true)}>
+            Refresh
+          </DotsButton>
         }
         sub={monthLabel(data.today)}
         title="Manage"
@@ -317,19 +308,28 @@ function Verify({ change, team }: { change: Change; team: Person[] }) {
   ));
 }
 
-function DeleteButton({ onConfirm }: { onConfirm: () => void }) {
+function DeleteButton({
+  change,
+  onConfirm
+}: {
+  change: Change;
+  onConfirm: () => Promise<Managed>;
+}) {
   const [armed, setArmed] = useState(false);
+  const remove = useFill();
 
   return (
     <button
-      className={armed ? "out red" : "out"}
+      className={remove.filling ? "out red filling" : armed ? "out red" : "out"}
+      disabled={remove.filling}
       onClick={() => {
-        if (armed) onConfirm();
+        if (armed) void remove.track((held) => change(held(onConfirm)));
         setArmed(!armed);
       }}
       type="button"
     >
-      {armed ? "Tap again to delete" : "Delete"}
+      <Fill state={remove.state} />
+      <span>{remove.filling ? "Deleting…" : armed ? "Tap again to delete" : "Delete"}</span>
     </button>
   );
 }
@@ -435,15 +435,7 @@ function StoreForm({
         type="number"
       />
       <SaveButton id={store?.id ?? "new-store"} />
-      {store ? (
-        <DeleteButton
-          onConfirm={() =>
-            change(() => deleteStore(store.id), {
-              data: (data) => ({ ...data, stores: data.stores.filter((s) => s.id !== store.id) })
-            })
-          }
-        />
-      ) : null}
+      {store ? <DeleteButton change={change} onConfirm={() => deleteStore(store.id)} /> : null}
     </form>
   );
 }
@@ -505,16 +497,7 @@ function ProductForm({
       />
       <SaveButton id={product?.id ?? "new-product"} />
       {product ? (
-        <DeleteButton
-          onConfirm={() =>
-            change(() => deleteProduct(product.id), {
-              data: (data) => ({
-                ...data,
-                products: data.products.filter((p) => p.id !== product.id)
-              })
-            })
-          }
-        />
+        <DeleteButton change={change} onConfirm={() => deleteProduct(product.id)} />
       ) : null}
     </form>
   );
@@ -549,6 +532,7 @@ function Setup({
   toast: (message: string) => void;
 }) {
   const [preview, setPreview] = useState<Preview | null>(null);
+  const importing = useFill();
   const count = (items: Array<{ id: string | null }>) => {
     const added = items.filter((item) => !item.id).length;
     return `${added} new, ${items.length - added} updated`;
@@ -567,15 +551,14 @@ function Setup({
           nothing is deleted.
         </div>
         <div className="g2" style={{ gap: 8 }}>
-          <button
+          <DotsButton
             className="out"
             onClick={() =>
               downloadTemplate(data, team).catch(() => toast("Could not make the template."))
             }
-            type="button"
           >
             Download template
-          </button>
+          </DotsButton>
           <label className="btn pri">
             Upload sheet
             <input
@@ -613,14 +596,21 @@ function Setup({
             </button>
             {size ? (
               <button
-                className="pri"
+                className={importing.filling ? "pri filling" : "pri"}
+                disabled={importing.filling}
                 onClick={async () => {
-                  if (await change(() => applyImport(preview.plan), { done: "Import applied." }))
-                    setPreview(null);
+                  const applied = await importing.track((held) =>
+                    change(
+                      held(() => applyImport(preview.plan)),
+                      { done: "Import applied." }
+                    )
+                  );
+                  if (applied) setPreview(null);
                 }}
                 type="button"
               >
-                Apply import
+                <Fill state={importing.state} />
+                <span>{importing.filling ? "Importing…" : "Apply import"}</span>
               </button>
             ) : null}
           </div>

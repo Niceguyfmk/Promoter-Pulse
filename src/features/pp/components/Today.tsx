@@ -35,6 +35,7 @@ import { type Position, shrinkPhoto, useRecorder } from "./device";
 import { ArrowIcon, CameraIcon, CrossIcon, MicIcon, PauseIcon } from "./icons";
 import { LogOutButton } from "./logout";
 import { ProductPicker } from "./product-picker";
+import { DotsButton, Fill, useFill } from "./progress";
 import { Head, NoteLines, type ScreenProps, Tile } from "./shared";
 
 type GpsProps = { gpsError: string | null; position: Position | null };
@@ -74,9 +75,9 @@ export function Today(props: ScreenProps & GpsProps) {
             body="When you check in, we collect a selfie and your location. While a shift is open the app checks that you are still at the store. Your shift times, sales and voice notes are saved too. Your managers can see all of it. It is used to confirm attendance and work out your incentive. If you do not agree, speak to your manager."
             title="Before your first check-in"
           >
-            <button className="pri" disabled={busy} onClick={() => act(agree)} type="button">
+            <DotsButton className="pri" disabled={busy} onClick={() => act(agree)}>
               I agree
-            </button>
+            </DotsButton>
           </Tile>
         </main>
       </>
@@ -120,6 +121,7 @@ export function Today(props: ScreenProps & GpsProps) {
 }
 
 function CheckIn(props: ScreenProps & GpsProps) {
+  const arrive = useFill();
   const { act, busy, data, gpsError, position, toast } = props;
   const stores = data.stores.filter((store) => data.myStoreIds.includes(store.id));
   const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
@@ -170,7 +172,7 @@ function CheckIn(props: ScreenProps & GpsProps) {
     form.set("longitude", String(position.longitude));
     form.set("accuracy", String(position.accuracy));
     form.set("selfie", selfie.file);
-    void act(() => checkIn(form));
+    void arrive.track((held) => act(held(() => checkIn(form))));
   }
 
   return (
@@ -278,8 +280,14 @@ function CheckIn(props: ScreenProps & GpsProps) {
           <span style={{ font: "600 13px Inter, sans-serif" }}>{blocked}</span>
         </div>
       ) : (
-        <button className="pri big tall" disabled={busy} onClick={submit} type="button">
-          <span>{busy ? "Checking in…" : "Check in"}</span>
+        <button
+          className={arrive.filling ? "pri big tall filling" : "pri big tall"}
+          disabled={busy || arrive.filling}
+          onClick={submit}
+          type="button"
+        >
+          <Fill state={arrive.state} />
+          <span>{arrive.filling ? "Checking in…" : "Check in"}</span>
           <ArrowIcon />
         </button>
       )}
@@ -380,8 +388,7 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
   const [pick, setPick] = useState("");
   const [qty, setQty] = useState(1);
   const [confirming, setConfirming] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  const [left, setLeft] = useState(false);
+  const leave = useFill();
   const sales = data.sales.filter((sale) => sale.shiftId === shift.id);
   const notes = data.notes.filter((note) => note.shiftId === shift.id);
   const total = totals(sales);
@@ -416,17 +423,7 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
       return;
     }
     setConfirming(false);
-    setLeaving(true);
-    const done = await act(async () => {
-      const result = await checkOut();
-      if (result.error === null) {
-        // Lets the fill reach the end before the screen changes.
-        setLeft(true);
-        await new Promise((resolve) => window.setTimeout(resolve, 300));
-      }
-      return result;
-    });
-    setLeaving(false);
+    const done = await leave.track((held) => act(held(checkOut)));
     if (done) props.openDsr(shift.id, "today");
   }
 
@@ -445,15 +442,15 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
             </div>
           </div>
           <button
-            className={leaving ? "checkout leaving" : "checkout"}
-            disabled={busy || leaving}
+            className={leave.filling ? "danger filling" : undefined}
+            disabled={busy || leave.filling}
             onClick={finish}
             style={{ background: "var(--mid)", color: "#fff", fontWeight: 700, fontSize: 14 }}
             type="button"
           >
-            {leaving ? <i aria-hidden="true" className={left ? "done" : undefined} /> : null}
+            <Fill state={leave.state} />
             <span aria-live="polite">
-              {leaving ? "Checking out" : confirming ? "Tap again" : "Check out"}
+              {leave.filling ? "Checking out" : confirming ? "Tap again" : "Check out"}
             </span>
           </button>
         </div>

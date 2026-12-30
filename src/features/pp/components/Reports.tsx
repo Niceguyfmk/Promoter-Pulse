@@ -18,6 +18,7 @@ import { submitDsr } from "../server/actions";
 import type { AppData, Shift } from "../types";
 import { ArrowIcon, CheckIcon, ClockIcon, CrossIcon } from "./icons";
 import { LogOutButton } from "./logout";
+import { Fill, useFill } from "./progress";
 import { BackHead, NoteLines, type ScreenProps, Tile } from "./shared";
 
 function state(data: AppData, shift: Shift) {
@@ -35,6 +36,7 @@ function state(data: AppData, shift: Shift) {
 }
 
 export function Dsr(props: ScreenProps & { back: "today" | "history"; shiftId: string | null }) {
+  const send = useFill();
   const { act, busy, data, go, now, shiftId, toast } = props;
   const shift = data.shifts.find((item) => item.id === shiftId) ?? data.shifts.at(-1);
   const header = <BackHead onBack={() => go(props.back)} title="Daily sales report" />;
@@ -145,12 +147,13 @@ export function Dsr(props: ScreenProps & { back: "today" | "history"; shiftId: s
       ) : (
         <>
           <button
-            className="pri wide60"
-            disabled={busy}
-            onClick={() => act(() => submitDsr(shift.id))}
+            className={send.filling ? "pri wide60 filling" : "pri wide60"}
+            disabled={busy || send.filling}
+            onClick={() => send.track((held) => act(held(() => submitDsr(shift.id))))}
             type="button"
           >
-            <span>Submit DSR</span>
+            <Fill state={send.state} />
+            <span>{send.filling ? "Submitting…" : "Submit DSR"}</span>
             <ArrowIcon />
           </button>
           <div className="note">
