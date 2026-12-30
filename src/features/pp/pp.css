@@ -458,17 +458,28 @@
   background: var(--deep);
   transform: scaleX(0);
   transform-origin: left;
+  animation: fill-wait 6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+/* Saved: finish from wherever the fill has got to, then fade. */
+.pp .save-btn i.done {
   animation:
-    save-fill 0.6s ease-out forwards,
-    save-fade 0.3s ease-in 0.75s forwards;
+    fill-wait 6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards,
+    fill-finish 0.25s ease-out forwards,
+    save-fade 0.3s ease-in 0.55s forwards;
 }
 .pp .save-btn span {
   position: relative;
 }
-@keyframes save-fill {
+@keyframes fill-wait {
   from {
     transform: scaleX(0);
   }
+  to {
+    transform: scaleX(0.9);
+  }
+}
+/* No "from": it starts at the width the waiting animation has reached. */
+@keyframes fill-finish {
   to {
     transform: scaleX(1);
   }
@@ -533,21 +544,19 @@
   inset: 0;
   background: var(--red);
   transform-origin: left;
-  animation: checkout-fill 6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+  animation: fill-wait 6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+.pp .checkout i.done {
+  animation:
+    fill-wait 6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards,
+    fill-finish 0.25s ease-out forwards;
 }
 .pp .checkout span {
   position: relative;
 }
-@keyframes checkout-fill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(0.95);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .pp .checkout i {
+  .pp .checkout i,
+  .pp .checkout i.done {
     animation: none;
   }
 }
