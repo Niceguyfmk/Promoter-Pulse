@@ -381,6 +381,7 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
   const [qty, setQty] = useState(1);
   const [confirming, setConfirming] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [left, setLeft] = useState(false);
   const sales = data.sales.filter((sale) => sale.shiftId === shift.id);
   const notes = data.notes.filter((note) => note.shiftId === shift.id);
   const total = totals(sales);
@@ -416,7 +417,15 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
     }
     setConfirming(false);
     setLeaving(true);
-    const done = await act(checkOut);
+    const done = await act(async () => {
+      const result = await checkOut();
+      if (result.error === null) {
+        // Lets the fill reach the end before the screen changes.
+        setLeft(true);
+        await new Promise((resolve) => window.setTimeout(resolve, 300));
+      }
+      return result;
+    });
     setLeaving(false);
     if (done) props.openDsr(shift.id, "today");
   }
@@ -442,7 +451,7 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
             style={{ background: "var(--mid)", color: "#fff", fontWeight: 700, fontSize: 14 }}
             type="button"
           >
-            {leaving ? <i aria-hidden="true" /> : null}
+            {leaving ? <i aria-hidden="true" className={left ? "done" : undefined} /> : null}
             <span aria-live="polite">
               {leaving ? "Checking out" : confirming ? "Tap again" : "Check out"}
             </span>

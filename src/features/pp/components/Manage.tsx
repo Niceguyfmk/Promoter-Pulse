@@ -27,7 +27,7 @@ import {
 } from "../server/actions";
 import type { AppData, Person, Product, Store } from "../types";
 import { downloadTemplate, type Preview, readImport } from "./excel";
-import { SaveButton } from "./save-button";
+import { SaveButton, trackSave } from "./save-button";
 import { type Change, Head, markSales, type ScreenProps, type TeamProps, Tile } from "./shared";
 
 export function Manage(props: ScreenProps & TeamProps) {
@@ -180,11 +180,14 @@ function Member({ change, data, person }: { change: Change; data: AppData; perso
             dailyTarget: form.number("dailyTarget"),
             monthlyTarget: form.number("monthlyTarget")
           };
-          void change(() => saveAssignment(person.id, storeIds, target), {
-            done: "Saved.",
-            team: (team) =>
-              team.map((item) => (item.id === person.id ? { ...item, storeIds, target } : item))
-          });
+          void trackSave(
+            person.id,
+            change(() => saveAssignment(person.id, storeIds, target), {
+              done: "Saved.",
+              team: (team) =>
+                team.map((item) => (item.id === person.id ? { ...item, storeIds, target } : item))
+            })
+          );
         }}
       >
         <fieldset style={{ gridColumn: "1 / -1", border: 0, padding: 0, margin: 0 }}>
@@ -375,18 +378,21 @@ function StoreForm({
           revenueToDate: form.number("revenueToDate"),
           bonus: form.number("bonus")
         };
-        const ok = await change(() => saveStore(input), {
-          done: "Saved.",
-          // An existing store updates at once. A new one waits for its id.
-          data: store
-            ? (data) => ({
-                ...data,
-                stores: data.stores.map((item) =>
-                  item.id === store.id ? { ...input, id: store.id } : item
-                )
-              })
-            : undefined
-        });
+        const ok = await trackSave(
+          store?.id ?? "new-store",
+          change(() => saveStore(input), {
+            done: "Saved.",
+            // An existing store updates at once. A new one waits for its id.
+            data: store
+              ? (data) => ({
+                  ...data,
+                  stores: data.stores.map((item) =>
+                    item.id === store.id ? { ...input, id: store.id } : item
+                  )
+                })
+              : undefined
+          })
+        );
         if (ok) done();
       }}
     >
@@ -463,17 +469,20 @@ function ProductForm({
           price: form.number("price"),
           rate: form.number("rate")
         };
-        const ok = await change(() => saveProduct(input), {
-          done: "Saved.",
-          data: product
-            ? (data) => ({
-                ...data,
-                products: data.products.map((item) =>
-                  item.id === product.id ? { ...input, id: product.id } : item
-                )
-              })
-            : undefined
-        });
+        const ok = await trackSave(
+          product?.id ?? "new-product",
+          change(() => saveProduct(input), {
+            done: "Saved.",
+            data: product
+              ? (data) => ({
+                  ...data,
+                  products: data.products.map((item) =>
+                    item.id === product.id ? { ...input, id: product.id } : item
+                  )
+                })
+              : undefined
+          })
+        );
         if (ok) done();
       }}
     >
