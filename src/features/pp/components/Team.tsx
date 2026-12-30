@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { dayLabel, hm, money, monthLabel, plain, span, stats, totals } from "../lib";
 import { verifySales } from "../server/actions";
 import type { Person, Shift } from "../types";
+import { DotsButton } from "./progress";
 import {
   type Change,
   Head,
@@ -304,13 +305,12 @@ export function TeamPay({
           </section>
         );
       })}
-      <button
+      <DotsButton
         className="pri wide60"
         onClick={() => download(rows, month).catch(() => toast("Could not make the file."))}
-        type="button"
       >
         Download Excel
-      </button>
+      </DotsButton>
     </>
   );
 }

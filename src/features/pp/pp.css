@@ -531,44 +531,51 @@
   opacity: 1;
 }
 
-/* Check out: red creeps across while the server works, and stops short until it answers. */
-.pp .checkout {
+/* Buttons that wait on the server: colour creeps across and stops short until it answers. */
+.pp button.filling {
   position: relative;
   overflow: hidden;
 }
-.pp .checkout.leaving:disabled {
+.pp button.filling:disabled {
   opacity: 1;
 }
-.pp .checkout i {
+.pp button.filling > :not(.fill) {
+  position: relative;
+}
+.pp .fill {
   position: absolute;
   inset: 0;
-  background: var(--red);
+  background: var(--deep);
+  transform: scaleX(0);
   transform-origin: left;
   animation: fill-wait 6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
 }
-.pp .checkout i.done {
+.pp .fill.done {
   animation:
     fill-wait 6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards,
     fill-finish 0.25s ease-out forwards;
 }
-.pp .checkout span {
-  position: relative;
+.pp button.danger .fill {
+  background: var(--red);
+}
+/* A delete button is already red, so it fills darker. */
+.pp button.red .fill {
+  background: #7a1610;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pp .checkout i,
-  .pp .checkout i.done {
-    animation: none;
+  .pp .fill {
+    display: none;
   }
 }
 
-/* Refresh: three dots rise and fall in turn while loading. The hidden label keeps the width. */
-.pp .refresh {
+/* Three dots rise and fall in turn while loading. The hidden label keeps the width. */
+.pp .dotted {
   position: relative;
 }
-.pp .refresh.loading {
+.pp .dotted.loading {
   opacity: 1;
 }
-.pp .refresh.loading > span:first-child {
+.pp .dotted.loading > span:first-child {
   visibility: hidden;
 }
 .pp .dots {
