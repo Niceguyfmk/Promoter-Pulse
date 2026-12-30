@@ -33,6 +33,7 @@ import {
 import type { Sale, Shift } from "../types";
 import { type Position, shrinkPhoto, useRecorder } from "./device";
 import { ArrowIcon, CameraIcon, CrossIcon, MicIcon, PauseIcon } from "./icons";
+import { LogOutButton } from "./logout";
 import { Head, NoteLines, type ScreenProps, Tile } from "./shared";
 
 type GpsProps = { gpsError: string | null; position: Position | null };
@@ -417,9 +418,13 @@ function Working(props: ScreenProps & GpsProps & { shift: Shift }) {
   return (
     <>
       <header className="col">
+        <div className="t between mid">
+          <h1 className="big h1">On shift</h1>
+          <LogOutButton />
+        </div>
         <div className="side">
           <div className="t deep" style={{ padding: "12px 16px" }}>
-            <h1 style={{ fontSize: 15, fontWeight: 600 }}>{shift.storeName}</h1>
+            <h2 style={{ fontSize: 15, fontWeight: 600 }}>{shift.storeName}</h2>
             <div className="sub">
               Checked in {hm(shift.checkInAt)} · {dayLabel(shift.date)}
             </div>

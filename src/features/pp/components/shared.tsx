@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { dayLabel, hm, mmss } from "../lib";
 import type { AppData, Person, Result, VoiceNote } from "../types";
 import { BackIcon } from "./icons";
+import { LogOutButton } from "./logout";
 
 export type Route = "today" | "history" | "earnings" | "how" | "dsr" | "manage";
 
@@ -60,7 +61,10 @@ export function Head({ right, sub, title }: { right?: ReactNode; sub?: string; t
         <h1 className="big h1">{title}</h1>
         {sub ? <div className="sub14">{sub}</div> : null}
       </div>
-      {right}
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        {right}
+        <LogOutButton />
+      </div>
     </header>
   );
 }
@@ -71,7 +75,8 @@ export function BackHead({ onBack, title }: { onBack: () => void; title: string 
       <button aria-label="Back" className="icon" onClick={onBack} type="button">
         <BackIcon />
       </button>
-      <h1 className="big n20">{title}</h1>
+      <h1 className="big n20 grow">{title}</h1>
+      <LogOutButton />
     </header>
   );
 }

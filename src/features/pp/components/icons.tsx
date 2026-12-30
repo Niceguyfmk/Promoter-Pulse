@@ -79,3 +79,8 @@ export const CameraIcon = () => (
     <circle cx="12" cy="13" r="3.5" />
   </Svg>
 );
+export const LogOutIcon = () => (
+  <Svg>
+    <path d="M10 4H4v16h6M9 12h11M15 7l5 5-5 5" />
+  </Svg>
+);

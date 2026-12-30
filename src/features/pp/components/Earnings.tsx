@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 
 import { dayLabel, money, monthLabel, plain, stats, totals } from "../lib";
+import { LogOutButton } from "./logout";
 import { BackHead, type ScreenProps } from "./shared";
 
 const percent = (part: number, whole: number) =>
@@ -57,9 +58,12 @@ export function Earnings({ data, go }: ScreenProps) {
             1 to {dayLabel(data.today).split(" ")[1]} {monthLabel(data.today)}
           </div>
         </div>
-        <button className="out" onClick={() => go("how")} type="button">
-          How it&apos;s calculated
-        </button>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <button className="out" onClick={() => go("how")} type="button">
+            How it&apos;s calculated
+          </button>
+          <LogOutButton />
+        </div>
       </header>
       <main>
         <div className="g32">
