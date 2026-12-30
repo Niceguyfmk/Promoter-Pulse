@@ -8,7 +8,7 @@ import { signOut } from "@/features/auth/server/auth-actions";
 import { calculateHaversineDistanceMeters } from "@/shared/location/distance";
 
 import { onBreak } from "../lib";
-import { leftStore } from "../server/actions";
+import { backInStore, leftStore } from "../server/actions";
 import type { AppData, Person } from "../types";
 import { useNow, usePosition } from "./device";
 import { Earnings, HowItWorks } from "./Earnings";
@@ -218,7 +218,25 @@ export function App({ initial, initialTeam }: { initial: AppData; initialTeam: P
     return () => document.removeEventListener("visibilitychange", wake);
   }, [reload]);
 
-  // Check out after a minute outside the store area.
+  // Back inside the store area: an automatic break ends.
+  const lastReturn = useRef(0);
+  useEffect(() => {
+    const store = data.stores.find((item) => item.id === open?.storeId);
+    const position = gps.position;
+    if (!open?.breaks.some((item) => item.a && !item.e)) return;
+    if (!position || position.accuracy > 100) return;
+    if (store?.latitude == null || store.longitude == null) return;
+    const distance = calculateHaversineDistanceMeters(position, {
+      latitude: store.latitude,
+      longitude: store.longitude
+    });
+    // Waits before trying again, so a bad connection is not retried every second.
+    if (distance > store.radius || pending.current > 0 || now - lastReturn.current < 30_000) return;
+    lastReturn.current = now;
+    void act(() => backInStore(position.latitude, position.longitude));
+  }, [act, data.stores, gps.position, now, open]);
+
+  // After a minute outside the store area: an automatic break, or check-out after a full shift.
   useEffect(() => {
     const store = data.stores.find((item) => item.id === open?.storeId);
     const position = gps.position;

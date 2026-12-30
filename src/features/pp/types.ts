@@ -19,7 +19,8 @@ export type Target = {
   shiftStart: string;
 };
 
-export type Break = { e: number | null; s: number };
+/** `a` marks a break the app started because the promoter left the store. */
+export type Break = { a?: boolean; e: number | null; s: number };
 
 export type Shift = {
   auto: boolean;
