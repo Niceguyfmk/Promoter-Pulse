@@ -83,6 +83,7 @@ type ShiftRow = {
 };
 
 type SaleRow = {
+  added_reason?: string | null;
   created_at: string;
   id: string;
   name: string;
@@ -131,6 +132,7 @@ const toShift = (row: ShiftRow, selfies: Map<string, string>): Shift => ({
 });
 
 const toSale = (row: SaleRow): Sale => ({
+  addedReason: row.added_reason ?? null,
   date: row.work_date,
   id: row.id,
   name: row.name,

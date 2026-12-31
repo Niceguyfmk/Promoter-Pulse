@@ -80,6 +80,7 @@ function ReportDetail({ change, person, shift }: { change: Change; person: Perso
             {sale.name}{" "}
             <span className="sub">
               × {sale.qty} · {money(sale.qty * sale.price)}
+              {sale.addedReason ? ` · Added by manager: ${sale.addedReason}` : ""}
             </span>
           </div>
           {(["verified", "rejected"] as const).map((status) => (

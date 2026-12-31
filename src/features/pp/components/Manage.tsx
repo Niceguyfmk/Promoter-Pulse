@@ -27,6 +27,7 @@ import {
 } from "../server/actions";
 import type { AppData, Person, Product, Store } from "../types";
 import { downloadTemplate, type Preview, readImport } from "./excel";
+import { MissedSale } from "./MissedSale";
 import { DotsButton, Fill, useFill } from "./progress";
 import { SaveButton, trackSave } from "./save-button";
 import {
@@ -90,7 +91,10 @@ export function Manage(props: ScreenProps & TeamProps) {
             title="No promoters yet"
           />
         ) : tab === "verify" ? (
-          <Verify change={change} team={team} />
+          <>
+            <MissedSale change={change} products={data.products} team={team} toast={toast} />
+            <Verify change={change} team={team} />
+          </>
         ) : (
           team.map((person) => (
             <Member change={change} data={data} key={person.id} person={person} />
@@ -279,6 +283,7 @@ function Verify({ change, team }: { change: Change; team: Person[] }) {
                     {sale.name}{" "}
                     <span className="sub">
                       × {sale.qty} · {money(sale.qty * sale.price)} · {hm(sale.time)}
+                      {sale.addedReason ? ` · Added by manager: ${sale.addedReason}` : ""}
                     </span>
                   </div>
                   {(["verified", "rejected"] as const).map((status) => (
