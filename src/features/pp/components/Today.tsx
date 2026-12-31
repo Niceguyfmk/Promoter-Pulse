@@ -358,7 +358,10 @@ export function SaleLines({
 
   return sales.map((sale) => (
     <div className="line" key={sale.id}>
-      <div className="grow">{sale.name}</div>
+      <div className="grow">
+        {sale.name}
+        {sale.addedReason ? <div className="sub">Added by manager</div> : null}
+      </div>
       <div className="sub14">× {sale.qty}</div>
       <div className="r" style={{ width: 84, fontWeight: 600 }}>
         {money(sale.qty * sale.price)}

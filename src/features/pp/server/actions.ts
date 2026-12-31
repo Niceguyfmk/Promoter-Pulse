@@ -15,8 +15,11 @@ import {
   totals,
   workedSeconds
 } from "../lib";
+import type { ReportSale } from "../report";
 import type {
   AppData,
+  MissedSale,
+  ShiftChoice,
   Break,
   ImportPlan,
   Person,
@@ -25,10 +28,12 @@ import type {
   StoreInput,
   Target
 } from "../types";
+import { MISSED_SALE_REASONS } from "../types";
 import {
   closeShift,
   context,
   type Context,
+  everyRow,
   loadApp,
   loadStores,
   loadTeam,
@@ -443,7 +448,6 @@ async function writeStore(ctx: Context, input: StoreInput) {
     await ctx.db.from("pp_store_targets").upsert({
       store_id: id,
       revenue_target: amount(input.revenueTarget),
-      revenue_to_date: amount(input.revenueToDate),
       bonus: amount(input.bonus)
     })
   );
@@ -550,5 +554,140 @@ export async function applyImport(plan: ImportPlan) {
         ...row.target
       });
     }
+  });
+}
+
+/** Every promoter's approved sales between two dates, for one store or all. */
+export async function salesReport(from: string, to: string, storeId: string) {
+  return run<ReportSale[]>(async () => {
+    const ctx = await manager();
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    if (!day.test(from) || !day.test(to) || from > to) throw fail("Choose a start and end date.");
+
+    const users = await everyRow<{ email: string; full_name: string | null; id: string }>((a, b) =>
+      ctx.db
+        .from("users")
+        .select("id, email, full_name")
+        .eq("tenant_id", ctx.tenantId)
+        .order("id")
+        .range(a, b)
+    );
+    const names = new Map(users.map((user) => [user.id, user.full_name || user.email]));
+
+    const rows = await everyRow<{
+      name: string;
+      price: number;
+      pp_shifts: { store_id: string; store_name: string };
+      qty: number;
+      user_id: string;
+      work_date: string;
+    }>((a, b) => {
+      let query = ctx.db
+        .from("pp_sales")
+        .select("work_date, user_id, name, qty, price, pp_shifts!inner(store_id, store_name)")
+        .eq("tenant_id", ctx.tenantId)
+        .eq("status", "verified")
+        .gte("work_date", from)
+        .lte("work_date", to);
+      if (storeId) query = query.eq("pp_shifts.store_id", storeId);
+      return query.order("work_date").order("id").range(a, b);
+    });
+
+    return rows.map((row) => ({
+      date: row.work_date,
+      price: Number(row.price),
+      product: row.name,
+      promoter: names.get(row.user_id) ?? "Unknown",
+      promoterId: row.user_id,
+      qty: row.qty,
+      store: row.pp_shifts.store_name,
+      storeId: row.pp_shifts.store_id
+    }));
+  });
+}
+
+/** A promoter's shifts since the start of last month, newest first, to add a missed sale to. */
+export async function shiftsFor(promoterId: string) {
+  return run<ShiftChoice[]>(async () => {
+    const ctx = await manager();
+    const [year, month] = appDayKey(new Date()).split("-").map(Number) as [number, number];
+    const since = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10);
+    const rows = must(
+      await ctx.db
+        .from("pp_shifts")
+        .select("id, work_date, store_name, check_in_at, check_out_at")
+        .eq("tenant_id", ctx.tenantId)
+        .eq("user_id", promoterId)
+        .gte("work_date", since)
+        .order("check_in_at", { ascending: false })
+    ) as Array<{
+      check_in_at: string;
+      check_out_at: string | null;
+      id: string;
+      store_name: string;
+      work_date: string;
+    }>;
+
+    return rows.map((row) => ({
+      date: row.work_date,
+      from: Date.parse(row.check_in_at),
+      id: row.id,
+      store: row.store_name,
+      to: row.check_out_at ? Date.parse(row.check_out_at) : null
+    }));
+  });
+}
+
+/**
+ * A sale the promoter missed, added by a manager. It is approved at once, at the product's price
+ * and rate today, and counts for the month of the shift.
+ */
+export async function addMissedSale(input: MissedSale) {
+  return managed(async (ctx) => {
+    const { productId, promoterId, qty, reason, shiftId } = input;
+    if (!Number.isInteger(qty) || qty < 1 || qty > 99) throw fail("Choose a quantity.");
+    if (!(MISSED_SALE_REASONS as readonly string[]).includes(reason))
+      throw fail("Choose a reason.");
+
+    const shift = must(
+      await ctx.db
+        .from("pp_shifts")
+        .select("id, work_date")
+        .eq("id", shiftId)
+        .eq("user_id", promoterId)
+        .eq("tenant_id", ctx.tenantId)
+        .maybeSingle()
+    ) as { id: string; work_date: string } | null;
+    if (!shift) throw fail("That shift is not this promoter's.");
+
+    const product = must(
+      await ctx.db
+        .from("pp_products")
+        .select("id, name, price, rate")
+        .eq("id", productId)
+        .eq("tenant_id", ctx.tenantId)
+        .is("deleted_at", null)
+        .maybeSingle()
+    ) as { id: string; name: string; price: number; rate: number } | null;
+    if (!product) throw fail("That product is no longer available.");
+
+    must(
+      await ctx.db.from("pp_sales").insert({
+        tenant_id: ctx.tenantId,
+        user_id: promoterId,
+        shift_id: shift.id,
+        product_id: product.id,
+        work_date: shift.work_date,
+        name: product.name,
+        price: product.price,
+        rate: product.rate,
+        qty,
+        status: "verified",
+        verified_by: ctx.userId,
+        verified_at: new Date().toISOString(),
+        added_by: ctx.userId,
+        added_reason: reason
+      })
+    );
   });
 }

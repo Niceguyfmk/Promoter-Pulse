@@ -6,6 +6,7 @@ import { dayLabel, hm, money, monthLabel, plain, span, stats, totals } from "../
 import { verifySales } from "../server/actions";
 import type { Person, Shift } from "../types";
 import { DotsButton } from "./progress";
+import { SalesReport } from "./SalesReport";
 import {
   type Change,
   Head,
@@ -79,6 +80,7 @@ function ReportDetail({ change, person, shift }: { change: Change; person: Perso
             {sale.name}{" "}
             <span className="sub">
               × {sale.qty} · {money(sale.qty * sale.price)}
+              {sale.addedReason ? ` · Added by manager: ${sale.addedReason}` : ""}
             </span>
           </div>
           {(["verified", "rejected"] as const).map((status) => (
@@ -342,6 +344,9 @@ export function ManagerScreen({
         ) : (
           <TeamPay gate={data.gate} month={month} team={team} toast={toast} />
         )}
+        {view === "earnings" ? (
+          <SalesReport stores={data.stores} toast={toast} today={data.today} />
+        ) : null}
       </main>
     </>
   );

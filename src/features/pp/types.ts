@@ -38,6 +38,8 @@ export type Shift = {
 };
 
 export type Sale = {
+  /** Why a manager added this sale. Empty for a sale the promoter logged. */
+  addedReason?: string | null;
   date: string;
   id: string;
   name: string;
@@ -89,7 +91,7 @@ export type Person = {
   todayShifts: Shift[];
 };
 
-export type StoreInput = Omit<Store, "id"> & { id: string | null };
+export type StoreInput = Omit<Store, "id" | "revenueToDate"> & { id: string | null };
 export type ProductInput = Omit<Product, "id"> & { id: string | null };
 
 export type ImportPlan = {
@@ -99,3 +101,25 @@ export type ImportPlan = {
 };
 
 export type Result<T = AppData> = { data: T; error: null } | { data: null; error: string };
+
+export type ShiftChoice = {
+  date: string;
+  from: number;
+  id: string;
+  store: string;
+  to: number | null;
+};
+
+export const MISSED_SALE_REASONS = [
+  "Promoter forgot to add it",
+  "App or network problem",
+  "Other"
+] as const;
+
+export type MissedSale = {
+  productId: string;
+  promoterId: string;
+  qty: number;
+  reason: string;
+  shiftId: string;
+};

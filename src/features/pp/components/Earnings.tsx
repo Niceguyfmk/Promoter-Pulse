@@ -2,7 +2,7 @@
 
 import { type ReactNode, useState } from "react";
 
-import { dayLabel, money, monthLabel, plain, stats, totals } from "../lib";
+import { dayLabel, money, monthLabel, plain, stats } from "../lib";
 import { LogOutButton } from "./logout";
 import { BackHead, type ScreenProps } from "./shared";
 
@@ -46,7 +46,8 @@ export function Earnings({ data, go }: ScreenProps) {
   const { dailyTarget, monthlyTarget } = data.target;
   const gate = data.gate && monthlyTarget > 0;
   const reached = month.verifiedValue >= monthlyTarget;
-  const todayValue = totals(data.sales.filter((sale) => sale.date === data.today)).value;
+  // Only approved sales count towards a target.
+  const todayValue = stats(data.sales.filter((sale) => sale.date === data.today)).verifiedValue;
   const salesValue = month.verifiedValue + month.pendingValue;
 
   return (
