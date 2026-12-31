@@ -375,7 +375,6 @@ function StoreForm({
           longitude: point?.longitude ?? null,
           radius: form.number("radius"),
           revenueTarget: form.number("revenueTarget"),
-          revenueToDate: form.number("revenueToDate"),
           bonus: form.number("bonus")
         };
         const ok = await trackSave(
@@ -387,7 +386,7 @@ function StoreForm({
               ? (data) => ({
                   ...data,
                   stores: data.stores.map((item) =>
-                    item.id === store.id ? { ...input, id: store.id } : item
+                    item.id === store.id ? { ...item, ...input, id: store.id } : item
                   )
                 })
               : undefined
@@ -418,13 +417,6 @@ function StoreForm({
         label="Month revenue target, AED"
         min={0}
         name="revenueTarget"
-        type="number"
-      />
-      <Field
-        defaultValue={store?.revenueToDate || ""}
-        label="Revenue to date, AED"
-        min={0}
-        name="revenueToDate"
         type="number"
       />
       <Field

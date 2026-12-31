@@ -89,7 +89,7 @@ export type Person = {
   todayShifts: Shift[];
 };
 
-export type StoreInput = Omit<Store, "id"> & { id: string | null };
+export type StoreInput = Omit<Store, "id" | "revenueToDate"> & { id: string | null };
 export type ProductInput = Omit<Product, "id"> & { id: string | null };
 
 export type ImportPlan = {

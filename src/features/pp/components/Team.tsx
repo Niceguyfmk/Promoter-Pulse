@@ -6,6 +6,7 @@ import { dayLabel, hm, money, monthLabel, plain, span, stats, totals } from "../
 import { verifySales } from "../server/actions";
 import type { Person, Shift } from "../types";
 import { DotsButton } from "./progress";
+import { SalesReport } from "./SalesReport";
 import {
   type Change,
   Head,
@@ -342,6 +343,9 @@ export function ManagerScreen({
         ) : (
           <TeamPay gate={data.gate} month={month} team={team} toast={toast} />
         )}
+        {view === "earnings" ? (
+          <SalesReport stores={data.stores} toast={toast} today={data.today} />
+        ) : null}
       </main>
     </>
   );

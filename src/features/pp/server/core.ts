@@ -200,12 +200,48 @@ export async function closeOverdue(ctx: Context) {
   return closed;
 }
 
+/** The database hands out at most 1000 rows at a time, so reads them all in pages. */
+export async function everyRow<T>(
+  page: (
+    from: number,
+    to: number
+  ) => PromiseLike<{ data: unknown; error: { message: string } | null }>
+) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const next = must(await page(from, from + 999)) as T[];
+    rows.push(...next);
+    if (next.length < 1000) return rows;
+  }
+}
+
+/** This month's approved sales value per store, from every promoter. */
+async function storeRevenue(ctx: Context, since: string) {
+  const sales = await everyRow<{ price: number; qty: number; pp_shifts: { store_id: string } }>(
+    (from, to) =>
+      ctx.db
+        .from("pp_sales")
+        .select("qty, price, pp_shifts!inner(store_id)")
+        .eq("tenant_id", ctx.tenantId)
+        .eq("status", "verified")
+        .gte("work_date", since)
+        .order("id")
+        .range(from, to)
+  );
+  const totals = new Map<string, number>();
+  for (const sale of sales) {
+    const id = sale.pp_shifts.store_id;
+    totals.set(id, Math.round(((totals.get(id) ?? 0) + sale.qty * sale.price) * 100) / 100);
+  }
+  return totals;
+}
+
 export async function loadStores(ctx: Context): Promise<Store[]> {
   const rows = must(
     await ctx.db
       .from("retail_stores")
       .select(
-        "id, name, address, latitude, longitude, allowed_radius_meters, pp_store_targets(revenue_target, revenue_to_date, bonus)"
+        "id, name, address, latitude, longitude, allowed_radius_meters, pp_store_targets(revenue_target, bonus)"
       )
       .eq("tenant_id", ctx.tenantId)
       .eq("is_active", true)
@@ -229,7 +265,8 @@ export async function loadStores(ctx: Context): Promise<Store[]> {
       name: row.name as string,
       radius: Number(row.allowed_radius_meters) || DEFAULT_RADIUS,
       revenueTarget: Number(target?.revenue_target ?? 0),
-      revenueToDate: Number(target?.revenue_to_date ?? 0)
+      // Added up from sales in loadApp.
+      revenueToDate: 0
     };
   });
 }
@@ -287,6 +324,7 @@ export async function loadApp(ctx: Context): Promise<AppData> {
     ]);
 
   if (await overdue) return loadApp(ctx);
+  const revenue = await storeRevenue(ctx, since);
   const shiftRows = must(shifts) as ShiftRow[];
   const noteRows = must(notes) as Array<Record<string, string | number>>;
   const [selfies, audio] = await Promise.all([
@@ -319,7 +357,7 @@ export async function loadApp(ctx: Context): Promise<AppData> {
     })),
     sales: (must(sales) as SaleRow[]).map(toSale),
     shifts: shiftRows.map((row) => toShift(row, selfies)),
-    stores,
+    stores: stores.map((store) => ({ ...store, revenueToDate: revenue.get(store.id) ?? 0 })),
     target: toTarget(must(target) as Record<string, unknown> | null),
     today: appDayKey(new Date())
   };

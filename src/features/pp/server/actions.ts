@@ -15,6 +15,7 @@ import {
   totals,
   workedSeconds
 } from "../lib";
+import type { ReportSale } from "../report";
 import type {
   AppData,
   Break,
@@ -29,6 +30,7 @@ import {
   closeShift,
   context,
   type Context,
+  everyRow,
   loadApp,
   loadStores,
   loadTeam,
@@ -443,7 +445,6 @@ async function writeStore(ctx: Context, input: StoreInput) {
     await ctx.db.from("pp_store_targets").upsert({
       store_id: id,
       revenue_target: amount(input.revenueTarget),
-      revenue_to_date: amount(input.revenueToDate),
       bonus: amount(input.bonus)
     })
   );
@@ -550,5 +551,54 @@ export async function applyImport(plan: ImportPlan) {
         ...row.target
       });
     }
+  });
+}
+
+/** Every promoter's approved sales between two dates, for one store or all. */
+export async function salesReport(from: string, to: string, storeId: string) {
+  return run<ReportSale[]>(async () => {
+    const ctx = await manager();
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    if (!day.test(from) || !day.test(to) || from > to) throw fail("Choose a start and end date.");
+
+    const users = await everyRow<{ email: string; full_name: string | null; id: string }>((a, b) =>
+      ctx.db
+        .from("users")
+        .select("id, email, full_name")
+        .eq("tenant_id", ctx.tenantId)
+        .order("id")
+        .range(a, b)
+    );
+    const names = new Map(users.map((user) => [user.id, user.full_name || user.email]));
+
+    const rows = await everyRow<{
+      name: string;
+      price: number;
+      pp_shifts: { store_id: string; store_name: string };
+      qty: number;
+      user_id: string;
+      work_date: string;
+    }>((a, b) => {
+      let query = ctx.db
+        .from("pp_sales")
+        .select("work_date, user_id, name, qty, price, pp_shifts!inner(store_id, store_name)")
+        .eq("tenant_id", ctx.tenantId)
+        .eq("status", "verified")
+        .gte("work_date", from)
+        .lte("work_date", to);
+      if (storeId) query = query.eq("pp_shifts.store_id", storeId);
+      return query.order("work_date").order("id").range(a, b);
+    });
+
+    return rows.map((row) => ({
+      date: row.work_date,
+      price: Number(row.price),
+      product: row.name,
+      promoter: names.get(row.user_id) ?? "Unknown",
+      promoterId: row.user_id,
+      qty: row.qty,
+      store: row.pp_shifts.store_name,
+      storeId: row.pp_shifts.store_id
+    }));
   });
 }

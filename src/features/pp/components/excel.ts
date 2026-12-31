@@ -79,7 +79,6 @@ export async function readImport(file: File, data: AppData, team: Person[]): Pro
         address: column(/address/),
         link: column(/map|coordinate|location/),
         target: column(/target/),
-        toDate: column(/todate|actual|achieved/),
         bonus: column(/bonus/),
         radius: column(/radius|geofence/)
       };
@@ -100,7 +99,6 @@ export async function readImport(file: File, data: AppData, team: Person[]): Pro
           longitude: point?.longitude ?? existing?.longitude ?? null,
           radius: amount(find.radius, existing?.radius ?? 150),
           revenueTarget: amount(find.target, existing?.revenueTarget ?? 0),
-          revenueToDate: amount(find.toDate, existing?.revenueToDate ?? 0),
           bonus: amount(find.bonus, existing?.bonus ?? 0)
         };
         plan.stores.push(next);
@@ -167,7 +165,6 @@ export async function downloadTemplate(data: AppData, team: Person[]) {
           "Address",
           "Map location (link or lat, long)",
           "Month revenue target",
-          "Revenue to date",
           "Store bonus",
           "Check-in area radius (m)"
         ]),
@@ -177,7 +174,6 @@ export async function downloadTemplate(data: AppData, team: Person[]) {
             s.address,
             s.latitude == null ? "" : `${s.latitude}, ${s.longitude}`,
             s.revenueTarget,
-            s.revenueToDate,
             s.bonus,
             s.radius
           ].map(cell)
